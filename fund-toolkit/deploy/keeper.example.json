@@ -1,0 +1,11 @@
+{
+  "_comment": "fx maps exchange token symbols to ISO currencies priced from ECB reference rates. The gaios yields below are SAMPLE numbers: replace them with the bond yields you want GAIOS to aggregate (for example 10-year government yields you track).",
+  "fx_source": "frankfurter",
+  "fx": {"EURx": "EUR", "GBPx": "GBP"},
+  "price_file": null,
+  "gaios": {
+    "prime": 0.0725,
+    "window": 30,
+    "yields": {"Sample market 1": 0.042, "Sample market 2": 0.038, "Sample market 3": 0.045, "Sample market 4": 0.051}
+  }
+}

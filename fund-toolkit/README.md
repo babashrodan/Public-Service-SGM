@@ -110,8 +110,56 @@ deployed. To deploy (Base Sepolia shown; use your testnet's chain id):
 python deploy/deploy_exchange.py --config deploy/exchange.example.json --execute --confirm-chain-id 84532
 ```
 
-It writes `deployments/<chain_id>.json`. Then, from Claude Code (`/fund-trade`)
-or the shell:
+It writes `deployments/<chain_id>.json`.
+
+### Testnet runbook (Base Sepolia, from your own computer)
+
+1. Make a wallet for testnet use only (for example `cast wallet new` from
+   Foundry) and get Base Sepolia ETH for it from a faucet. Never reuse a wallet
+   that holds real funds.
+2. In `fund-toolkit/.env`: `EXCHANGE_RPC_URL` (a Base Sepolia RPC, public or
+   from a provider) and `EXCHANGE_DEPLOYER_KEY` (that wallet's key).
+3. Dry run, read the output, then deploy (the example config is 12
+   transactions, about 8.7M gas):
+
+```bash
+python deploy/deploy_exchange.py --config deploy/exchange.example.json
+```
+
+```bash
+python deploy/deploy_exchange.py --config deploy/exchange.example.json --execute --confirm-chain-id 84532
+```
+
+4. Smoke test: two throwaway member wallets (keys kept in memory for the run,
+   funded with a little gas by the deployer) cross an order, buy a short-dated
+   bond, collect a coupon and take and repay a loan. Writes
+   `deployments/84532.smoke.json` with every transaction hash.
+
+```bash
+python deploy/smoke_test.py --confirm-chain-id 84532
+```
+
+5. Start the price keeper. It posts ECB reference FX rates (api.frankfurter.app)
+   and the GAIOS rate. Put the bond yields you want aggregated into
+   `deploy/keeper.example.json` first: the ones there are samples. Prices that
+   jump more than 15% are held back unless you pass `--force`.
+
+```bash
+python deploy/keeper.py --confirm-chain-id 84532 --interval 3600
+```
+
+6. Watch it: the snapshot reads the chain into `dashboard/data/testnet.json`
+   for `dashboard/testnet.html` (links go to Basescan).
+
+```bash
+python deploy/snapshot.py --every 60
+```
+
+7. Add your team: the compliance officer approves each wallet on
+   `AccessRegistry` (tier 1 retail, 2 professional, 3 institution), mints them
+   test dollars, and they trade with `/fund-trade` or the CLI.
+
+Then, from Claude Code (`/fund-trade`) or the shell:
 
 ```bash
 python -m uft.cli dex-book EURx

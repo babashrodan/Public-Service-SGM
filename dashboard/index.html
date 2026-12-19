@@ -286,6 +286,7 @@ iframe{width:100%;height:80vh;border:1px solid var(--line);border-radius:10px;ba
 <p class="mute">Install Foundry for anvil, then from <code>fund-toolkit/</code>. The run starts a local testnet, deploys every contract (fund, DeFi, GAIOS and the peer-to-peer exchange), plays 180 simulated days and writes the data this dashboard reads.</p>
 <div id="codes"></div>
 <h3 style="margin-top:22px">From demo to your company's fund</h3>
+<p>Once the exchange is on a public testnet, <code>python deploy/snapshot.py --every 60</code> keeps <a href="testnet.html">the live testnet page</a> up to date from the chain.</p>
 <p>Swap the simulated pieces one at a time: real price feeds for the scenario, a public testnet RPC for anvil (the exchange deploy script and <code>uft dex-*</code> commands already sign with your own key), existing tokens and pools for the test ones, a HubSpot token for the dry-run outbox, Plaid for the simulated bank on-ramp, Alpaca paper for the brokerage wallet. Keep the guardrails and approvals, and have the contracts audited before real money touches them. Pooling outside capital can require registration or an exemption; check with counsel.</p>
 </div></section>
 </main>

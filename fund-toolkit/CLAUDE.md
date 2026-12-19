@@ -64,6 +64,10 @@ check, execute what they approve, and report.
   --confirm-chain-id N`. Run the dry run, show it, and wait for a yes.
 - Never KYC-approve a wallet (`AccessRegistry.allow`) on your own: that is the
   compliance officer's decision.
+- Testnet runbook (README): `deploy/smoke_test.py` (KYC-approves only the two
+  throwaway wallets it creates, testnets only), `deploy/keeper.py` (oracle
+  prices and GAIOS rate; never `--force` a held-back price without asking),
+  `deploy/snapshot.py` (read-only, feeds `dashboard/testnet.html`).
 
 ## Not investment advice
 

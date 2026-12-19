@@ -321,3 +321,39 @@ def test_mainnet_is_refused_without_explicit_confirmation(monkeypatch):
         assert connect("http://127.0.0.1:8614", allow_mainnet=True, confirm_chain_id=8453).chain_id == 8453
     finally:
         proc.terminate()
+
+
+def test_testnet_tooling_smoke_keeper_snapshot(tmp_path, monkeypatch, capsys):
+    """The tools for a public testnet, run against a local node: deploy, smoke test, keeper, snapshot."""
+    import json
+    import sys
+    from uft.connectors.defi import Chain, start_anvil
+    root = os.path.join(os.path.dirname(__file__), "..")
+    sys.path.insert(0, root)
+    from deploy import deploy_exchange, keeper, smoke_test, snapshot
+    proc = start_anvil(ANVIL, port=8615)
+    try:
+        monkeypatch.setenv("EXCHANGE_RPC_URL", "http://127.0.0.1:8615")
+        monkeypatch.setenv("EXCHANGE_DEPLOYER_KEY", ANVIL_KEY0)
+        deploy_exchange.main(["--config", os.path.join(root, "deploy", "exchange.example.json"), "--out-dir", str(tmp_path),
+                              "--execute", "--confirm-chain-id", "31337"])
+        assert smoke_test.main(["--confirm-chain-id", "31337", "--out-dir", str(tmp_path)]) == 0
+        rep = json.load(open(tmp_path / "31337.smoke.json"))
+        assert rep["passed"] and len(rep["steps"]) == 7
+        (tmp_path / "p.json").write_text('{"EURx": 1.09, "GBPx": 1.27}')
+        cfg = json.load(open(os.path.join(root, "deploy", "keeper.example.json")))
+        cfg.update(fx={}, price_file=str(tmp_path / "p.json"))
+        (tmp_path / "k.json").write_text(json.dumps(cfg))
+        args = ["--config", str(tmp_path / "k.json"), "--deployment", str(tmp_path / "31337.json"), "--confirm-chain-id", "31337", "--once"]
+        keeper.main(args)
+        (tmp_path / "p.json").write_text('{"EURx": 1.60, "GBPx": 1.27}')     # a 47% jump is held back
+        capsys.readouterr()
+        keeper.main(args)
+        last = json.loads(capsys.readouterr().out.strip().splitlines()[-1])
+        assert "EURx" in last["held_back"] and "GBPx" in last["posted"]
+        snap = snapshot.snapshot(Chain("http://127.0.0.1:8615"), json.load(open(tmp_path / "31337.json")))
+        assert snap["trades_total"] == 2 and len(snap["members"]) == 3
+        assert snap["loans"][0]["status"] == "repaid" and snap["oracle"]["prices"]["EURx"] == pytest.approx(1.09)
+        assert {m["kind"] for m in snap["markets"]} == {"fx", "bond"}
+    finally:
+        proc.terminate()

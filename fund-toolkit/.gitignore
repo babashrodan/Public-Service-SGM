@@ -6,3 +6,4 @@ __pycache__/
 contracts/node_modules/
 contracts/build/
 deployments/31337.json
+deployments/*.keeper-state.json

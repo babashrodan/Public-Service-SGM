@@ -66,6 +66,7 @@ def main(argv=None) -> None:
     if a.confirm_chain_id != c.chain_id:
         raise SystemExit(f"refused: --execute needs --confirm-chain-id {c.chain_id}")
 
+    start_block = c.block
     s = cfg["settlement"]
     settle = (c.deploy("TestToken", s["name"], s["symbol"], sender=me, label=s["symbol"]) if s.get("deploy")
               else c.w3.eth.contract(address=s["address"], abi=c._artifact("TestToken")["abi"]))
@@ -76,7 +77,7 @@ def main(argv=None) -> None:
     c.tx(reg.functions.allow(me, 3, sym32("deployer")), me, "KYC approve deployer")
     for m in cfg.get("members", []):
         c.tx(reg.functions.allow(m, 1, b"\0" * 32), me, "KYC approve")
-    out = {"chain_id": c.chain_id, "network": network_name(c.chain_id), "deployer": me,
+    out = {"chain_id": c.chain_id, "network": network_name(c.chain_id), "deployer": me, "start_block": start_block,
            "contracts": {"AccessRegistry": reg.address, "PeerExchange": dex.address, "CreditMarket": st["credit"].address,
                          "GaiosOracle": oracle.address, "Settlement": settle.address}, "fx": {}, "bonds": {}}
     for f in cfg.get("fx", []):

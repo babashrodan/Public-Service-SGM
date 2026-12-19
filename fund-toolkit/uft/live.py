@@ -27,10 +27,12 @@ def network_name(chain_id: int) -> str:
 
 
 def connect(rpc: Optional[str] = None, key_var: str = "EXCHANGE_TRADER_KEY", allow_mainnet: bool = False,
-            confirm_chain_id: Optional[int] = None) -> Chain:
+            confirm_chain_id: Optional[int] = None, extra_keys: Optional[list] = None) -> Chain:
+    """extra_keys: more private keys to sign with (e.g. throwaway smoke-test wallets); accounts[0] is key_var's."""
     rpc = rpc or env("EXCHANGE_RPC_URL")
     key = os.environ.get(key_var, "")
-    chain = Chain(rpc, private_keys=[key] if key else None)
+    keys = ([key] if key else []) + list(extra_keys or [])
+    chain = Chain(rpc, private_keys=keys or None)
     cid = chain.chain_id
     if cid in MAINNETS:
         if not allow_mainnet:

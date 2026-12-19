@@ -5,7 +5,7 @@ deployed GaiosOracle, so loan collateral checks and the dashboard use fresh data
     python deploy/keeper.py --confirm-chain-id 84532 --interval 3600 # every hour
 
 Config: deploy/keeper.example.json. Sources:
-  * "frankfurter": reference FX rates (ECB) from api.frankfurter.app, free, no key.
+  * "frankfurter": reference FX rates (ECB) from api.frankfurter.dev, free, no key.
     A token mapped to EUR is priced at USD per EUR, since the settlement token
     stands for dollars.
   * "file": prices from a local JSON file {"EURx": 1.08, ...}, for offline use
@@ -37,7 +37,7 @@ from uft.live import connect, network_name  # noqa: E402
 
 
 def frankfurter(currencies) -> dict:
-    url = "https://api.frankfurter.app/latest?from=USD&to=" + ",".join(sorted(set(currencies)))
+    url = "https://api.frankfurter.dev/v1/latest?from=USD&to=" + ",".join(sorted(set(currencies)))
     with urllib.request.urlopen(url, timeout=15) as r:
         rates = json.load(r)["rates"]          # units of currency per 1 USD
     return {k: 1.0 / v for k, v in rates.items()}   # USD per unit

@@ -139,7 +139,7 @@ python deploy/deploy_exchange.py --config deploy/exchange.example.json --execute
 python deploy/smoke_test.py --confirm-chain-id 84532
 ```
 
-5. Start the price keeper. It posts ECB reference FX rates (api.frankfurter.app)
+5. Start the price keeper. It posts ECB reference FX rates (api.frankfurter.dev)
    and the GAIOS rate. Put the bond yields you want aggregated into
    `deploy/keeper.example.json` first: the ones there are samples. Prices that
    jump more than 15% are held back unless you pass `--force`.

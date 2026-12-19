@@ -35,6 +35,19 @@ check, execute what they approve, and report.
   happen over several runs rather than all at once. For a fund's first
   deployment from all cash, suggest `--max-step 1.6` (one rotation).
 
+## Testnet demo and GAIOS
+
+- `python demo/run_testnet.py` starts anvil, deploys the contracts and plays a
+  180-day simulated market into `dashboard/data/run.json` (the command center).
+  It needs `anvil` on PATH and `npm run build` in `contracts/`.
+- `uft/connectors/defi.py` routes orders on-chain: WBTC/WETH through the AMM,
+  `LP-*` and `LEND-*` through liquidity and lending, the rest through a
+  brokerage that settles in OSD. Local testnet only; never point it at mainnet.
+- `uft/gaios.py`: the GAIOS base rate (bond yields blended with prime) and the
+  Mi / Mo / M_inter / M_outer flow ledger.
+- For trading, read the regime with `chaos.market_regime` (stress mapped onto
+  r); `fit_r` on prices reads almost everything as stable.
+
 ## Not investment advice
 
 Signals are research tools, not predictions. Pooling other people's money

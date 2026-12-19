@@ -22,6 +22,7 @@ if (errors.length) process.exit(1);
 fs.mkdirSync(path.join(dir, "build"), { recursive: true });
 for (const file of Object.keys(out.contracts)) {
   for (const [name, c] of Object.entries(out.contracts[file])) {
+    if (!c.evm.bytecode.object) continue; // interfaces
     fs.writeFileSync(path.join(dir, "build", `${name}.json`),
       JSON.stringify({ abi: c.abi, bytecode: "0x" + c.evm.bytecode.object }, null, 2));
     console.log(`built ${name} (${c.evm.bytecode.object.length / 2} bytes)`);

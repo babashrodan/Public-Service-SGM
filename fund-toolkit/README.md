@@ -22,6 +22,8 @@ DAO and Proof-of-Stake contracts.
 | **Proof of Fund** | `Fund.attestation()`, `FundVault.attestNav` | Each NAV statement carries a Merkle root of holdings that is anchored on-chain, so any investor can verify the numbers they were sent. |
 | **Members-only on-chain units** | `contracts/FundVault.sol` | ERC-20 fund units that only allowlisted members can hold or transfer. |
 | **Quorum treasury** | `contracts/FundTreasury.sol` | No single key moves on-chain assets; approvers vote on specific proposals. |
+| **GAIOS rate oracle** | `uft/gaios.py`, `contracts/GaiosOracle.sol` | Aggregates bond yields into one base rate that prices DeFi credit and sets the fund hurdle; books every flow as Mi, Mo, M_inter or M_outer. |
+| **On-chain execution router** | `uft/connectors/defi.py` | Routes each order to an AMM swap, liquidity position, lending supply, or brokerage with on-chain cash settlement, then reconciles. |
 | **Guardrails first** | `uft/guardrails.py` | Paper by default, no leverage by default, 25% position cap, human approval for every live order, kill switch. |
 
 ## Architecture
@@ -45,6 +47,60 @@ DAO and Proof-of-Stake contracts.
      | broker    | crypto    | stocks/ETF | bank      | CRM         | FundVault
      +-----------+-----------+------------+-----------+-------------+
 ```
+
+## Run the whole system on a local testnet
+
+The demo starts an anvil chain, deploys nine contracts (OSD, WBTC, WETH,
+two AMM pools, the GAIOS oracle, a lending pool, FundVault, FundTreasury) and
+plays 180 simulated days: a calm advance, a crypto crash and a recovery. The
+fund takes in three investors, rebalances weekly through the AMM, liquidity,
+lending and a brokerage that settles on-chain, pays fees through the 2-of-3
+treasury, attests NAV on-chain weekly, sends statements to a HubSpot dry-run
+outbox and reconciles its ledger to the chain.
+
+```bash
+curl -L https://foundry.paradigm.xyz | bash && foundryup
+```
+
+```bash
+pip install -e ".[dev]" web3 && (cd contracts && npm install && npm run build)
+```
+
+```bash
+python demo/run_testnet.py
+```
+
+```bash
+python -m http.server -d ../dashboard 8000
+```
+
+Open http://localhost:8000 for the fund command center (overview, portfolio
+and DeFi, models, trades and guardrails, on-chain, investors and CRM, GAIOS,
+research lab). The run is deterministic: the same seed gives the same chain.
+
+In the included run (simulated market): the fund returned −1.0% against −8.6%
+for a 60% SPY / 40% BTC benchmark, with a worst drawdown of −21.7% against
+−41.3%, and every weekly reconciliation matched. The cost of that caution
+showed in the calm phase, where the fund trailed (107.9 vs 117.5 at day 60).
+
+### Regime calibration
+
+Fitting r directly to price levels reads almost every real market as stable
+(r between about 1 and 2.6 for trending and crashing series alike: the fit
+measures mean reversion, not stress). For trading, `chaos.market_regime` maps
+an objective stress reading (volatility percentile plus drawdown) onto
+r = 2.5 + 1.5 × stress and reads the regime and Lyapunov exponent from the
+logistic map. `fit_r` stays available as a structure diagnostic.
+
+## GAIOS layer
+
+`uft/gaios.py` and `contracts/GaiosOracle.sol` implement two parts of the
+Gaios white paper: the Algorithmic Proof (bond yields across markets averaged
+into one base rate, blended with prime on a rolling window, posted on-chain
+with a Merkle root of its inputs) and the monetary flows Mi, Mo, M_inter and
+M_outer. The lending pool prices credit off the GAIOS rate and the fund uses it
+as its performance-fee hurdle. Consensus (aFBA), zero-knowledge proofs and the
+mesh storage layer described in the paper are not built.
 
 ## Quick start (paper money, no keys needed)
 
@@ -115,6 +171,8 @@ explicit `--approve` on each rebalance a person has reviewed.
 ```bash
 python -m pytest -q
 ```
+
+29 tests; the on-chain integration test runs when `anvil` is on PATH (or `ANVIL` points to it).
 
 ## What changed from the research code
 

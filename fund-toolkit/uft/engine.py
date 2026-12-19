@@ -69,7 +69,7 @@ def effective_target(fund: Fund, regimes: Optional[Dict[str, Regime]] = None,
     return target
 
 
-def plan(fund: Fund, prices: Dict[str, float], policy: Policy, venue: str = "paper",
+def plan(fund: Fund, prices: Dict[str, float], policy: Policy, venue="paper",
          regimes: Optional[Dict[str, Regime]] = None, orion: Optional[Dict[str, OrionResult]] = None,
          max_step_rad: float = 0.08, min_notional: float = 10.0) -> Plan:
     fund.mark(prices)
@@ -96,11 +96,12 @@ def plan(fund: Fund, prices: Dict[str, float], policy: Policy, venue: str = "pap
     shadow = Fund.from_dict(fund.to_dict())
     for sym, dv, px in sorted(deltas, key=lambda d: d[1]):
         cls = fund.symbol_classes.get(sym, "crypto")
-        order = Order(sym, "buy" if dv > 0 else "sell", round(abs(dv) / px, 8), cls, venue)
+        v = venue(sym) if callable(venue) else venue
+        order = Order(sym, "buy" if dv > 0 else "sell", round(abs(dv) / px, 8), cls, v)
         decision = check(order, shadow, policy, px)
         out.orders.append(PlannedOrder(order, px, decision))
         if decision.allowed:
-            shadow.record_fill(sym, order.qty if order.side == "buy" else -order.qty, px, cls, venue)
+            shadow.record_fill(sym, order.qty if order.side == "buy" else -order.qty, px, cls, v)
     return out
 
 
@@ -114,9 +115,15 @@ def execute(fund: Fund, the_plan: Plan, broker: Broker, approved: bool = False) 
         if po.decision.needs_approval and not approved:
             results.append({"symbol": po.order.symbol, "status": "awaiting_approval"})
             continue
-        fill = broker.place_order(po.order)
-        signed = po.order.qty if po.order.side == "buy" else -po.order.qty
+        try:
+            fill = broker.place_order(po.order)
+        except Exception as e:  # venue refused (slippage limit, liquidity...): nothing booked
+            results.append({"symbol": po.order.symbol, "status": "failed", "reasons": [str(e)[:200]]})
+            continue
+        q = fill.qty if fill.qty is not None else po.order.qty
+        signed = q if po.order.side == "buy" else -q
         fund.record_fill(po.order.symbol, signed, fill.price, po.order.asset_class, broker.venue, fill.fee)
         results.append({"symbol": po.order.symbol, "status": "filled", "qty": signed, "price": fill.price,
-                        "fee": round(fill.fee, 4), "venue_order_id": fill.venue_order_id})
+                        "fee": round(fill.fee, 4), "venue_order_id": fill.venue_order_id,
+                        "venue": broker.venue if not hasattr(broker, "venue_for") else broker.venue_for(po.order.symbol)})
     return results

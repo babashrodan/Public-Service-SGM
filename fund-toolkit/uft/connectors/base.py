@@ -34,6 +34,7 @@ class Fill:
     fee: float = 0.0
     venue_order_id: str = ""
     raw: dict = field(default_factory=dict)
+    qty: Optional[float] = None   # filled quantity if it differs from the order (AMM slippage)
 
 
 class Broker(Protocol):

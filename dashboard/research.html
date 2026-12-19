@@ -1,0 +1,435 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Universal Fund Toolkit</title>
+<meta name="claude:search" content="An interactive research dashboard for an open fund toolkit that runs crypto and stock portfolios with Claude Code. Explore a logistic-map bifurcation diagram that sets market regimes, step a portfolio toward its target along a great circle, score assets with a nine-variable LIFO model, and simulate 2-and-20 fees with a high-water mark. Dark plum night-desk styling with charts, sliders, architecture and code.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@300;500&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#1a0f1f;--bg2:#24152b;--line:#3a2742;--ink:#ffffff;--mute:#c9bcd3;--dusk:#8f7aa8;--rose:#ff8fa3;--s1:#338ced;--s2:#e76624;--s3:#00a888;--bad:#ff6b6b}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Inter Tight",Inter,sans-serif;font-weight:300;line-height:1.05;margin:0}
+h1{font-size:clamp(32px,5vw,52px)}
+h2{font-size:clamp(28px,3.6vw,40px);margin-bottom:10px}
+h3{font-size:20px;font-weight:500;margin-bottom:6px}
+p{max-width:68ch;margin:0 0 12px}
+a{color:var(--rose)}
+.band{padding-block:clamp(28px,4vw,64px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin:0 auto}
+.alt{background:var(--bg2)}
+.mute{color:var(--mute)}
+.small{font-size:14px;color:var(--mute)}
+pre,.scroll{overflow-x:auto}
+code{overflow-wrap:anywhere;font:14px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace}
+pre{background:#120a16;border:1px solid var(--line);border-radius:8px;padding:14px;margin:0}
+nav{position:sticky;top:0;z-index:5;background:rgba(26,15,31,.94);backdrop-filter:blur(6px);border-bottom:1px solid var(--line)}
+nav .scroll{display:flex;gap:4px;padding:8px max(5vw,16px);white-space:nowrap}
+nav a{flex:none;color:var(--mute);text-decoration:none;padding:10px 12px;border-radius:6px;font-size:14px}
+nav a:hover,nav a:focus-visible{color:var(--ink);background:var(--line)}
+@media(max-width:900px){nav{position:static}}
+button,select,input{font:inherit;color:var(--ink)}
+button{background:var(--rose);color:#1a0f1f;border:0;border-radius:6px;padding:10px 16px;min-height:44px;font-weight:600;cursor:pointer}
+button.ghost{background:transparent;color:var(--ink);border:1px solid var(--dusk)}
+button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{outline:2px solid var(--rose);outline-offset:2px}
+input[type=number],select{background:#120a16;border:1px solid var(--line);border-radius:6px;padding:8px 10px;min-height:44px;font-size:16px;width:100%}
+input[type=range]{width:100%;accent-color:var(--rose);min-height:32px}
+label{display:block;font-size:14px;color:var(--mute)}
+.hero{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:clamp(20px,3vw,40px);align-items:stretch}
+@media(max-width:820px){.hero{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:480px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.chartbox{position:relative;background:#120a16;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+#bif{display:block;width:100%;height:clamp(300px,48vh,520px)}
+.float{position:absolute;left:44px;top:12px;pointer-events:none}
+.float b{display:block;font:300 clamp(30px,4vw,48px)/1 "Inter Tight",sans-serif}
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-top:20px}
+.kpi b{display:block;font:300 34px/1 "Inter Tight",sans-serif;color:var(--rose)}
+.kpi span{font-size:14px;color:var(--mute)}
+.grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(18px,3vw,36px)}
+.grid3{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:18px}
+@media(max-width:820px){.grid2{grid-template-columns:minmax(0,1fr)}}
+.card{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:18px}
+.alt .card{background:var(--bg)}
+.row{display:grid;grid-template-columns:5.5em minmax(0,1fr) 4.2em;gap:10px;align-items:center;margin:6px 0;font-size:14px}
+.track{height:22px;position:relative;background:#120a16;border-radius:4px;overflow:hidden}
+.fill{position:absolute;left:0;top:3px;bottom:3px;border-radius:0 4px 4px 0}
+.tick{position:absolute;top:0;bottom:0;width:2px;background:var(--ink)}
+.num{text-align:right;font-variant-numeric:tabular-nums}
+.inputs{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:10px;margin:12px 0}
+.btns{display:flex;flex-wrap:wrap;gap:10px;margin:12px 0}
+.big{font:300 clamp(36px,5vw,56px)/1 "Inter Tight",sans-serif}
+.pass{color:var(--s3)}.fail{color:var(--bad)}
+.legend{display:flex;flex-wrap:wrap;gap:14px;font-size:14px;color:var(--mute);margin:8px 0}
+.legend i{display:inline-block;width:14px;height:3px;vertical-align:middle;margin-right:6px;border-radius:2px}
+svg text{font:13px Inter,sans-serif;fill:var(--mute)}
+.tip{position:absolute;pointer-events:none;background:#0d0710;border:1px solid var(--dusk);border-radius:6px;padding:6px 9px;font-size:13px;display:none;white-space:nowrap;z-index:3}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--mute);font-weight:600;font-size:14px}
+.arch{display:grid;gap:10px}
+.layer{display:flex;flex-wrap:wrap;gap:10px;align-items:stretch}
+.box{flex:1 1 150px;border:1px solid var(--dusk);border-radius:8px;padding:10px 12px;background:#120a16}
+.box b{display:block;font-weight:600}
+.box span{font-size:13px;color:var(--mute)}
+.box.key{border-color:var(--rose)}
+.down{text-align:center;color:var(--dusk);font-size:18px;line-height:1}
+.copyrow{display:flex;justify-content:space-between;align-items:center;margin:14px 0 6px;gap:10px}
+.copyrow button{min-height:36px;padding:6px 12px;font-size:14px}
+.multi{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:12px}
+.multi svg{width:100%;height:120px;display:block}
+footer{border-top:1px solid var(--line)}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+
+<nav aria-label="Sections"><div class="scroll">
+<a href="#regime">Regime engine</a><a href="#rebalance">Rebalancer</a><a href="#orion">Orion score</a><a href="#fees">Fees</a><a href="#sequences">Sequences</a><a href="#architecture">Architecture</a><a href="#crm">CRM and banks</a><a href="#contracts">Contracts</a><a href="#start">Quick start</a><a href="#lineage">Research lineage</a>
+</div></nav>
+
+<section class="band" id="regime">
+<div class="wrap hero">
+<div>
+<div class="chartbox">
+<canvas id="bif" aria-label="Bifurcation diagram of the logistic map from r 2.5 to 4, with the selected r marked"></canvas>
+<div class="float"><span class="small">Regime at r = <span id="rv">3.20</span></span><b id="rname">cyclical</b><span class="small" id="rexp">Risk exposure 85%</span></div>
+</div>
+<label for="rslider" style="margin-top:12px">Market r (fitted from a price series by <code>uft regime</code>)</label>
+<input type="range" id="rslider" min="2.5" max="4" step="0.005" value="3.2">
+<p class="small" id="rlyap">Lyapunov exponent −0.92: nearby paths converge, so the market is predictable in this range.</p>
+</div>
+<div>
+<h1>A fund toolkit that reads market chaos before it trades</h1>
+<p style="margin-top:16px">The Universal Fund Toolkit lets anyone set up a fund, take capital from members, and run it across crypto and stock markets with Claude Code as the operations desk. It is built from the HADES code base and the Orion, logistic-map and rotational-kinematics research.</p>
+<p class="mute">Three ideas set it apart: the logistic map fitted to live prices decides how much risk the fund may hold; the portfolio rotates toward its target along a great circle, never lurching; and each NAV statement carries a Merkle root anchored on-chain, so investors can verify it.</p>
+<div class="kpis">
+<div class="kpi"><b>9</b><span>Orion variables, read LIFO</span></div>
+<div class="kpi"><b>6</b><span>Connectors: paper, ccxt, Alpaca, Plaid, HubSpot, web3</span></div>
+<div class="kpi"><b>3</b><span>Solidity 0.8 contracts, compiled</span></div>
+<div class="kpi"><b>23</b><span>Passing tests</span></div>
+</div>
+</div>
+</div>
+</section>
+
+<section class="band alt" id="rebalance">
+<div class="wrap">
+<h2>The fund rotates toward its target, at most a few degrees a run</h2>
+<p class="mute">Weights become a point on the unit sphere (v = √w). Drift is the angle to the target; each run moves along the great circle by at most the step cap, so every in-between allocation is still a valid portfolio. The regime above scales the crypto targets; the rest waits in cash.</p>
+<div class="grid2">
+<div class="card">
+<h3>Targets (% of fund)</h3>
+<div class="inputs">
+<div><label for="tBTC">BTC</label><input type="number" id="tBTC" value="20" min="0" max="100"></div>
+<div><label for="tETH">ETH</label><input type="number" id="tETH" value="15" min="0" max="100"></div>
+<div><label for="tSPY">SPY</label><input type="number" id="tSPY" value="25" min="0" max="100"></div>
+<div><label for="tQQQ">QQQ</label><input type="number" id="tQQQ" value="15" min="0" max="100"></div>
+</div>
+<div class="inputs">
+<div><label for="cap">Fund capital (USD)</label><input type="number" id="cap" value="100000" min="0" step="1000"></div>
+<div><label for="stepcap">Step cap (degrees)</label><input type="number" id="stepcap" value="10" min="1" max="90"></div>
+</div>
+<div class="btns"><button id="stepBtn">Rotate one step</button><button class="ghost" id="allBtn">Run to target</button><button class="ghost" id="resetBtn">Back to all cash</button></div>
+<p class="small" id="tmsg">Cash takes whatever the targets leave.</p>
+</div>
+<div class="card">
+<div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:end">
+<div><span class="small">Drift from target</span><div class="big" id="drift">0°</div></div>
+<div style="text-align:right"><span class="small">Runs remaining</span><div class="big" id="runs">0</div></div>
+</div>
+<div class="legend"><span><i style="background:var(--s1)"></i>Now</span><span><i style="background:var(--ink);width:2px;height:12px"></i>Regime-adjusted target</span></div>
+<div id="wbars"></div>
+<p class="small" id="orders"></p>
+</div>
+</div>
+</div>
+</section>
+
+<section class="band" id="orion">
+<div class="wrap">
+<h2>Orion checks the plumbing first and weighs it most</h2>
+<p class="mute">The research's nine variables are read last-in-first-out: Systemic carries 9/45 of the score, Currency 1/45. A Systemic score under 40 stops the evaluation. A passing score tilts the asset's target weight; a failing one sets it to zero.</p>
+<div class="grid2">
+<div class="card" id="sliders"></div>
+<div class="card">
+<span class="small">Composite score</span>
+<div class="big" id="comp">0</div>
+<p id="verdict" style="margin-top:8px"></p>
+<h3 style="margin-top:18px">What each variable contributes</h3>
+<div id="contrib"></div>
+<div class="btns"><button class="ghost" id="oStrong">Strong market preset</button><button class="ghost" id="oFrag">Fragile plumbing preset</button></div>
+</div>
+</div>
+</div>
+</section>
+
+<section class="band alt" id="fees">
+<div class="wrap">
+<h2>2-and-20 with a high-water mark charges only for new gains</h2>
+<p class="mute">The SGM Equity structure: 2% a year on assets, 20% of gains above the previous peak. After a losing year, no performance fee is charged until the fund climbs back above its old high.</p>
+<div class="grid2">
+<div class="card">
+<label for="rets">Gross annual returns, % (comma separated)</label>
+<input type="text" id="rets" value="24, -12, 18, 30, 6" style="background:#120a16;border:1px solid var(--line);border-radius:6px;padding:8px 10px;min-height:44px;font-size:16px;width:100%;margin-top:4px">
+<div class="inputs">
+<div><label for="mf">Management fee %</label><input type="number" id="mf" value="2" step="0.25" min="0"></div>
+<div><label for="pf">Performance fee %</label><input type="number" id="pf" value="20" step="1" min="0"></div>
+<div><label for="amt">Invested (USD)</label><input type="number" id="amt" value="100000" step="1000" min="0"></div>
+</div>
+<div class="scroll"><table class="stack" id="feetable"></table></div>
+</div>
+<div class="card">
+<div style="display:flex;gap:24px;flex-wrap:wrap">
+<div><span class="small">Investor ends with</span><div class="big" id="netEnd">0</div></div>
+<div><span class="small">Total fees paid</span><div class="big" id="feeTot" style="color:var(--rose)">0</div></div>
+</div>
+<div class="legend"><span><i style="background:var(--s1)"></i>Before fees</span><span><i style="background:var(--s2)"></i>After fees</span></div>
+<div style="position:relative"><svg id="feechart" style="width:100%;height:260px;display:block" role="img" aria-label="Value before and after fees by year"></svg><div class="tip" id="feetip"></div></div>
+</div>
+</div>
+</div>
+</section>
+
+<section class="band" id="sequences">
+<div class="wrap">
+<h2>The research's financial sequences, with shipping friction</h2>
+<p class="mute">x<sub>n+1</sub> = r·x<sub>n</sub>(1 − x<sub>n</sub>) + friction, at the four r values the paper uses, starting from x₀ = 0.2. Friction (the paper's shipping cost) pushes every path up and can tip a stable market into oscillation.</p>
+<label for="fric" style="max-width:420px">Friction: <span id="fv">0.00</span></label>
+<input type="range" id="fric" min="0" max="0.1" step="0.005" value="0" style="max-width:420px">
+<div class="multi" id="multi" style="margin-top:14px"></div>
+</div>
+</section>
+
+<section class="band alt" id="architecture">
+<div class="wrap">
+<h2>Claude Code drives the CLI; every order passes the guardrails</h2>
+<p class="mute">Claude reads <code>CLAUDE.md</code> and the <code>/fund-*</code> commands, runs the <code>uft</code> CLI, and shows the manager each plan before anything executes. Live orders need <code>live_trading</code> on in policy and an explicit approval in the conversation.</p>
+<div class="arch" style="margin-top:18px">
+<div class="layer"><div class="box key"><b>Claude Code</b><span>CLAUDE.md rules · /fund-status · /fund-onboard · /fund-research · /fund-rebalance</span></div></div>
+<div class="down">↓</div>
+<div class="layer"><div class="box"><b>uft CLI</b><span>JSON in, JSON out; fund.json + policy.json per fund</span></div></div>
+<div class="down">↓</div>
+<div class="layer">
+<div class="box"><b>Fund ledger</b><span>units, NAV, 2/20 + HWM, leverage, Merkle attestation</span></div>
+<div class="box"><b>Research signals</b><span>chaos.py regime · orion.py · kinematics.py · risk.py</span></div>
+<div class="box"><b>Engine</b><span>effective target → great-circle step → orders, sells first</span></div>
+</div>
+<div class="down">↓</div>
+<div class="layer"><div class="box key"><b>Guardrails</b><span>paper by default · 25% position cap · 1.0x leverage · 2% cash floor · kill switch · human approval</span></div></div>
+<div class="down">↓</div>
+<div class="layer">
+<div class="box"><b>Paper broker</b><span>default venue</span></div>
+<div class="box"><b>Crypto</b><span>any ccxt exchange, sandbox first</span></div>
+<div class="box"><b>Stocks</b><span>Alpaca, paper first; margin up to policy cap</span></div>
+<div class="box"><b>Bank</b><span>Plaid balances, read only</span></div>
+<div class="box"><b>CRM</b><span>HubSpot contacts, deals, notes</span></div>
+<div class="box"><b>Chain</b><span>web3 · FundVault · FundTreasury</span></div>
+</div>
+</div>
+</div>
+</section>
+
+<section class="band" id="crm">
+<div class="wrap">
+<h2>Each manager runs their fund out of their own HubSpot and bank</h2>
+<p class="mute">Individuals run individual funds: one fund directory, one HubSpot portal, one bank login, one policy. <code>uft crm-setup</code> adds a "Fund (UFT)" property group once; <code>uft crm-sync --statement</code> keeps every investor current.</p>
+<div class="scroll"><table class="stack">
+<thead><tr><th>In the fund</th><th>In HubSpot or the bank</th><th>How it gets there</th></tr></thead>
+<tbody>
+<tr><td>Investor</td><td>Contact, matched by email</td><td>Search, then create or update</td></tr>
+<tr><td>Units, value, capital in</td><td>Contact properties uft_units, uft_position_value, uft_contributed</td><td>Every crm-sync</td></tr>
+<tr><td>Subscription or redemption</td><td>Deal in the chosen pipeline, linked to the contact</td><td>record_capital_event</td></tr>
+<tr><td>NAV statement</td><td>Note on the contact with NAV per unit, value and proof-of-fund root</td><td>crm-sync --statement</td></tr>
+<tr><td>Fund cash</td><td>Plaid account balances</td><td>uft bank, reconciled by the manager</td></tr>
+<tr><td>Deposits and withdrawals</td><td>Bank transfer by a person</td><td>Recorded as a request; never sent automatically</td></tr>
+</tbody></table></div>
+</div>
+</section>
+
+<section class="band alt" id="contracts">
+<div class="wrap">
+<h2>The research contracts, rebuilt so they compile and hold money safely</h2>
+<p class="mute">The originals target Solidity 0.5 and loop over mappings, which the language does not allow. All three are rewritten for 0.8.24 and compile cleanly with solc 0.8.26. They have not been audited: deploy to a testnet first.</p>
+<div class="grid3" style="margin-top:16px">
+<div class="card"><h3>FundVault</h3><p class="small">From DecentralizedCustody</p><p>Fund units as an ERC-20 only allowlisted members can hold, so a fund stays members-only. The manager issues and burns units; <code>attestNav</code> anchors each statement's Merkle root and <code>verify</code> checks a line against it.</p></div>
+<div class="card"><h3>FundTreasury</h3><p class="small">From DecentralizedTreasury and the DAO</p><p>Approvers vote on a specific proposal; it executes once approvals reach the quorum and before it expires. State is updated before the call, and quorum changes go through a proposal too.</p></div>
+<div class="card"><h3>StakingPool</h3><p class="small">From ProofOfStake</p><p>Stakers kept in an array so stake-weighted selection can actually loop. Uses <code>prevrandao</code>, which a proposer can bias; swap in a VRF before value depends on it.</p></div>
+</div>
+</div>
+</section>
+
+<section class="band" id="start">
+<div class="wrap">
+<h2>Start on paper in five commands</h2>
+<p class="mute">No keys are needed for paper trading. Add HubSpot, Plaid, Alpaca or exchange keys to <code>fund-toolkit/.env</code> when you are ready.</p>
+<div class="grid2">
+<div id="codes"></div>
+<div>
+<h3>Going live takes three deliberate steps</h3>
+<p>1. Keys in <code>.env</code>, never in code or chat.<br>2. <code>uft policy live_trading=true</code>, and any leverage change, such as <code>max_leverage=1.5</code>.<br>3. <code>--approve</code> on each rebalance after a person has reviewed its plan.</p>
+<h3 style="margin-top:18px">Before taking outside money</h3>
+<p class="mute">Pooling other people's capital can require registration or an exemption (adviser rules, Reg D, money-transmitter licences for crypto), depending on where you and your investors are. Check with counsel. This is research software, not investment advice.</p>
+</div>
+</div>
+</div>
+</section>
+
+<section class="band alt" id="lineage">
+<div class="wrap">
+<h2>Every module traces back to the research</h2>
+<div class="scroll"><table class="stack" id="lineageTable">
+<thead><tr><th>In the research</th><th>In the toolkit</th><th>What changed</th></tr></thead>
+<tbody></tbody></table></div>
+</div>
+</section>
+
+<footer class="band"><div class="wrap small">Universal Fund Toolkit 0.1 · code in <code>fund-toolkit/</code> of the Public-Service-SGM repository · built from <em>Quantum Time Sequencing for the Creation of Financial Modules</em>. Example figures on this page (prices, returns, scores) are illustrative, not market data.</div></footer>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const fmt=n=>n.toLocaleString(undefined,{maximumFractionDigits:0});
+const usd=n=>'$'+fmt(n);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+/* ---------- logistic map + regime (mirrors uft/chaos.py) ---------- */
+const lyap=r=>{let x=.5,t=0;for(let i=0;i<1400;i++){x=r*x*(1-x);if(i>=200)t+=Math.log(Math.max(Math.abs(r*(1-2*x)),1e-12))}return t/1200};
+const classify=r=>{const l=lyap(r);let n,e;if(r<3){n='stable';e=1}else if(r<1+Math.sqrt(6)){n='cyclical';e=.85}else if(r<3.5699456){n='bifurcating';e=.65}else{n='chaotic';e=.4}
+ if(n==='chaotic'&&l<0){n='bifurcating';e=.65}return{r,l,n,e}};
+let regime=classify(3.2);
+
+const bif=$('bif');let bifPts=null;
+const drawBif=()=>{
+ const dpr=devicePixelRatio||1,w=bif.clientWidth,h=bif.clientHeight;
+ bif.width=w*dpr;bif.height=h*dpr;const c=bif.getContext('2d');c.scale(dpr,dpr);
+ const padL=36,padB=28,pw=w-padL-8,ph=h-padB-56,top=48;
+ const X=r=>padL+(r-2.5)/1.5*pw,Y=x=>top+(1-x)*ph;
+ if(!bifPts||bifPts.w!==Math.round(pw)){const pts=[];const cols=Math.round(pw);for(let i=0;i<cols;i++){const r=2.5+1.5*i/cols;let x=.5;for(let k=0;k<300;k++)x=r*x*(1-x);for(let k=0;k<90;k++){x=r*x*(1-x);pts.push(r,x)}}bifPts={w:Math.round(pw),pts}}
+ c.fillStyle=css('--mute');c.globalAlpha=.7;
+ const p=bifPts.pts;for(let i=0;i<p.length;i+=2)c.fillRect(X(p[i]),Y(p[i+1]),1.4,1.4);
+ c.globalAlpha=1;
+ // regime bands labels
+ c.font='13px Inter,sans-serif';c.fillStyle=css('--mute');
+ const ticks=[[2.5,'stable'],[3,'cyclical'],[3.449,'bifurc.'],[3.57,'chaotic']];ticks.forEach(([r,t],i)=>{c.fillRect(X(r),top+ph,1,6);const nx=i<ticks.length-1?X(ticks[i+1][0]):w;if(nx-X(r)>c.measureText(t).width+8)c.fillText(t,X(r)+4,top+ph+20)});
+
+ // marker
+ c.strokeStyle=css('--rose');c.lineWidth=2;c.beginPath();c.moveTo(X(regime.r),top-6);c.lineTo(X(regime.r),top+ph);c.stroke();
+};
+const setR=r=>{regime=classify(r);$('rv').textContent=r.toFixed(2);$('rname').textContent=regime.n;
+ $('rexp').textContent='Risk exposure '+Math.round(regime.e*100)+'%';
+ $('rlyap').textContent='Lyapunov exponent '+(regime.l<0?'−':'+')+Math.abs(regime.l).toFixed(2)+': '+(regime.l<0?'nearby paths converge, so the market is predictable in this range.':'nearby paths fly apart, so the fund holds more cash.');
+ drawBif();renderRebal()};
+$('rslider').addEventListener('input',e=>setR(+e.target.value));
+const roBif=new ResizeObserver(drawBif);roBif.observe(bif);
+
+/* ---------- kinematic rebalancer (mirrors uft/kinematics.py) ---------- */
+const SYMS=['BTC','ETH','SPY','QQQ','CASH'];const CRYPTO=['BTC','ETH'];
+const PX={BTC:100000,ETH:4000,SPY:600,QQQ:520};
+let cur={BTC:0,ETH:0,SPY:0,QQQ:0,CASH:1};
+const vec=w=>SYMS.map(k=>Math.sqrt(Math.max(w[k]||0,0)));
+const ang=(a,b)=>{const va=vec(a),vb=vec(b);return Math.acos(Math.min(1,Math.max(-1,va.reduce((s,x,i)=>s+x*vb[i],0))))};
+const slerp=(a,b,t)=>{const va=vec(a),vb=vec(b),th=ang(a,b);if(th<1e-9)return{...b};
+ const v=va.map((x,i)=>(Math.sin((1-t)*th)*x+Math.sin(t*th)*vb[i])/Math.sin(th));const w=v.map(x=>x*x),s=w.reduce((p,q)=>p+q,0);
+ const o={};SYMS.forEach((k,i)=>o[k]=w[i]/s);return o};
+const target=()=>{const t={};let sum=0;SYMS.slice(0,4).forEach(k=>{let v=Math.max(0,+$('t'+k).value||0)/100;if(CRYPTO.includes(k))v*=regime.e;t[k]=v;sum+=v});
+ const raw=SYMS.slice(0,4).reduce((s,k)=>s+Math.max(0,+$('t'+k).value||0),0);
+ $('tmsg').textContent=raw>100?'Targets add up to '+raw+'%: lower them to 100% or less.':'Cash takes the remaining '+(100-raw)+'%'+(regime.e<1?', plus '+Math.round((1-regime.e)*(+$('tBTC').value+ +$('tETH').value))+' points moved out of crypto by the '+regime.n+' regime.':'.');
+ if(sum>1)SYMS.slice(0,4).forEach(k=>t[k]/=sum),sum=1;t.CASH=1-sum;return t};
+const stepRad=()=>Math.max(1,+$('stepcap').value||10)*Math.PI/180;
+let lastOrders='';
+const renderRebal=()=>{const t=target(),th=ang(cur,t);$('drift').textContent=(th*180/Math.PI).toFixed(1)+'°';
+ $('runs').textContent=th<1e-6?0:Math.ceil(th/stepRad()-1e-9);
+ $('wbars').innerHTML=SYMS.map(k=>`<div class="row"><span>${k}</span><div class="track"><div class="fill" style="width:${(cur[k]*100).toFixed(2)}%;background:var(--s1)"></div><div class="tick" style="left:calc(${(t[k]*100).toFixed(2)}% - 1px)"></div></div><span class="num">${(cur[k]*100).toFixed(1)}%</span></div>`).join('');
+ $('orders').textContent=lastOrders||'Sample prices: BTC $100,000 · ETH $4,000 · SPY $600 · QQQ $520.'};
+const doStep=()=>{const t=target(),th=ang(cur,t);if(th<1e-6)return;const n=Math.ceil(th/stepRad()-1e-9);const nx=slerp(cur,t,1/n);
+ const cap=+$('cap').value||0;
+ lastOrders='Last run: '+SYMS.slice(0,4).map(k=>{const dv=(nx[k]-cur[k])*cap;return Math.abs(dv)<10?null:`${dv>0?'buy':'sell'} ${(Math.abs(dv)/PX[k]).toFixed(k==='BTC'?4:k==='ETH'?3:1)} ${k} (${usd(Math.abs(dv))})`}).filter(Boolean).join(' · ')+'.';
+ cur=nx;renderRebal()};
+$('stepBtn').addEventListener('click',doStep);
+$('allBtn').addEventListener('click',()=>{for(let i=0;i<200&&ang(cur,target())>1e-6;i++)doStep()});
+$('resetBtn').addEventListener('click',()=>{cur={BTC:0,ETH:0,SPY:0,QQQ:0,CASH:1};lastOrders='';renderRebal()});
+['tBTC','tETH','tSPY','tQQQ','stepcap','cap'].forEach(id=>$(id).addEventListener('input',renderRebal));
+
+/* ---------- Orion (mirrors uft/orion.py) ---------- */
+const LIFO=[['systemic','Systemic'],['cashflow','Cash flow'],['financial','Financial'],['earnings_per_share','Earnings per share'],['credit','Credit'],['dividend','Dividend'],['banking','Banking'],['inflation','Inflation'],['currency','Currency']];
+const PRE={strong:[88,82,78,74,70,60,66,58,72],frag:[32,70,65,72,55,50,60,40,45]};
+$('sliders').innerHTML='<h3>Scores, in the order they are read</h3>'+LIFO.map(([k,l],i)=>`<label for="o_${k}" style="margin-top:8px">${l} · weight ${9-i}/45 · <span id="ov_${k}"></span></label><input type="range" id="o_${k}" min="0" max="100" value="${PRE.strong[i]}">`).join('');
+const renderOrion=()=>{let comp=0,stop=false;const rows=[];
+ LIFO.forEach(([k,l],i)=>{const s=+$('o_'+k).value;$('ov_'+k).textContent=s;if(k==='systemic'&&s<40)stop=true;const c=s*(9-i)/45;comp+=c;rows.push([l,c])});
+ if(stop){$('comp').textContent='0';$('verdict').innerHTML='<b class="fail">Rejected at Systemic.</b> The plumbing cannot carry new liquidity, so nothing else is read and the target weight goes to zero.';$('contrib').innerHTML='';return}
+ $('comp').textContent=comp.toFixed(1);
+ $('verdict').innerHTML=comp>=60?'<b class="pass">Passes</b> (60 needed). Its target weight is tilted by '+((comp/100*2-1)*50).toFixed(0)+'%.':'<b class="fail">Fails</b> (60 needed). Its target weight goes to zero.';
+ const mx=20;$('contrib').innerHTML=rows.map(([l,c])=>`<div class="row" style="grid-template-columns:9em minmax(0,1fr) 3em"><span>${l}</span><div class="track"><div class="fill" style="width:${c/mx*100}%;background:var(--s3)"></div></div><span class="num">${c.toFixed(1)}</span></div>`).join('')};
+LIFO.forEach(([k])=>$('o_'+k).addEventListener('input',renderOrion));
+const preset=p=>{LIFO.forEach(([k],i)=>$('o_'+k).value=PRE[p][i]);renderOrion()};
+$('oStrong').addEventListener('click',()=>preset('strong'));$('oFrag').addEventListener('click',()=>preset('frag'));
+
+/* ---------- fees (mirrors Fund.accrue_management_fee / crystallize) ---------- */
+let feeRows=[];
+const renderFees=()=>{const rs=$('rets').value.split(',').map(s=>parseFloat(s)).filter(x=>!isNaN(x)).slice(0,30);
+ const mf=(+$('mf').value||0)/100,pf=(+$('pf').value||0)/100,amt=+$('amt').value||0;
+ let gross=amt,net=amt,hwm=amt,tot=0;feeRows=[{y:0,g:amt,n:amt,f:0}];
+ rs.forEach((r,i)=>{gross*=1+r/100;net*=1+r/100;const m=net*mf;net-=m;let p=0;if(net>hwm){p=(net-hwm)*pf;net-=p}hwm=Math.max(hwm,net);tot+=m+p;feeRows.push({y:i+1,r,g:gross,n:net,m,p})});
+ $('netEnd').textContent=usd(net);$('feeTot').textContent=usd(tot);
+ $('feetable').innerHTML='<thead><tr><th>Year</th><th>Gross</th><th>Mgmt fee</th><th>Perf. fee</th><th>After fees</th></tr></thead><tbody>'+feeRows.slice(1).map(o=>`<tr><td>${o.y}</td><td class="num">${o.r>0?'+':''}${o.r}%</td><td class="num">${usd(o.m)}</td><td class="num">${o.p?usd(o.p):'none'}</td><td class="num">${usd(o.n)}</td></tr>`).join('')+'</tbody>';
+ drawFee()};
+const fsvg=$('feechart'),ftip=$('feetip');
+const drawFee=()=>{const w=fsvg.clientWidth,h=fsvg.clientHeight,L=62,R=14,T=12,B=30;if(!w||feeRows.length<2)return;
+ const vals=feeRows.flatMap(o=>[o.g,o.n]),lo=Math.min(...vals)*.95,hi=Math.max(...vals)*1.03,n=feeRows.length-1;
+ const X=i=>L+i/n*(w-L-R),Y=v=>T+(1-(v-lo)/(hi-lo))*(h-T-B);
+ let g='';for(let i=0;i<=4;i++){const v=lo+(hi-lo)*i/4;g+=`<line x1="${L}" x2="${w-R}" y1="${Y(v)}" y2="${Y(v)}" stroke="${css('--line')}"/><text x="${L-8}" y="${Y(v)+4}" text-anchor="end">${v>=1e6?'$'+(v/1e6).toFixed(2)+'M':'$'+Math.round(v/1000)+'k'}</text>`}
+ feeRows.forEach((o,i)=>{if(n<=12||i%Math.ceil(n/12)===0)g+=`<text x="${X(i)}" y="${h-8}" text-anchor="middle">${i===0?'Start':'Y'+i}</text>`});
+ const path=k=>feeRows.map((o,i)=>(i?'L':'M')+X(i).toFixed(1)+' '+Y(o[k]).toFixed(1)).join('');
+ g+=`<path d="${path('g')}" fill="none" stroke="var(--s1)" stroke-width="2"/><path d="${path('n')}" fill="none" stroke="var(--s2)" stroke-width="2"/>`;
+ g+=feeRows.map((o,i)=>`<circle cx="${X(i)}" cy="${Y(o.n)}" r="4" fill="var(--s2)" stroke="var(--bg)" stroke-width="2"/>`).join('');
+ g+=`<line id="fx" y1="${T}" y2="${h-B}" stroke="${css('--mute')}" stroke-dasharray="3 3" style="display:none"/>`;
+ fsvg.innerHTML=g;
+ fsvg.onpointermove=e=>{const bx=fsvg.getBoundingClientRect(),i=Math.round(Math.min(Math.max((e.clientX-bx.left-L)/(w-L-R),0),1)*n),o=feeRows[i];const fx=fsvg.querySelector('#fx');fx.style.display='';fx.setAttribute('x1',X(i));fx.setAttribute('x2',X(i));
+  ftip.style.display='block';ftip.innerHTML=`${i?'Year '+i:'Start'}<br>Before fees ${usd(o.g)}<br>After fees ${usd(o.n)}`;ftip.style.left=Math.min(X(i)+10,w-170)+'px';ftip.style.top='10px'};
+ fsvg.onpointerleave=()=>{ftip.style.display='none';const fx=fsvg.querySelector('#fx');if(fx)fx.style.display='none'}};
+['rets','mf','pf','amt'].forEach(id=>$(id).addEventListener('input',renderFees));
+const roFee=new ResizeObserver(drawFee);roFee.observe(fsvg);
+
+/* ---------- sequences (small multiples, shared scale) ---------- */
+const RS=[2.5,3.2,3.5,3.8];
+$('multi').innerHTML=RS.map(r=>`<div class="card" style="padding:12px"><div class="small">r = ${r} · <span id="lab_${r*10}"></span></div><svg id="seq_${r*10}" role="img" aria-label="Logistic sequence at r ${r}"></svg></div>`).join('');
+const drawSeq=()=>{const f=+$('fric').value;$('fv').textContent=f.toFixed(3);
+ RS.forEach(r=>{const s=$('seq_'+r*10),w=s.clientWidth,h=s.clientHeight;if(!w)return;let x=.2;const xs=[x];for(let i=0;i<59;i++){x=r*x*(1-x)+f;xs.push(x)}
+  const hi=1.15,Y=v=>4+(1-Math.min(Math.max(v,0),hi)/hi)*(h-8),X=i=>i/59*w;
+  const tail=xs.slice(40),spread=Math.max(...tail)-Math.min(...tail);
+  $('lab_'+r*10).textContent=xs.some(v=>v>1||v<0)?'leaves the range':spread<.005?'settles':'oscillates, spread '+spread.toFixed(2);
+  s.innerHTML=`<line x1="0" x2="${w}" y1="${Y(1)}" y2="${Y(1)}" stroke="${css('--line')}"/><path d="${xs.map((v,i)=>(i?'L':'M')+X(i).toFixed(1)+' '+Y(v).toFixed(1)).join('')}" fill="none" stroke="var(--s1)" stroke-width="2"/>`})};
+$('fric').addEventListener('input',drawSeq);
+const roSeq=new ResizeObserver(drawSeq);roSeq.observe($('multi'));
+
+/* ---------- code + lineage ---------- */
+const CODES=[['Install','cd fund-toolkit\npip install -e ".[dev]"'],['Create a fund and an investor','uft init "Harbor Digital Fund"\nuft investor lp1 "Ada Lee" --email ada@example.com\nuft subscribe lp1 50000'],['Set targets across crypto and stocks','uft target BTC:crypto=0.20 ETH:crypto=0.15 SPY:equity=0.25 QQQ:equity=0.15'],['Plan, then execute on paper','uft plan BTC=100000 ETH=4000 SPY=600 QQQ=520\nuft rebalance BTC=100000 ETH=4000 SPY=600 QQQ=520 --max-step 1.6'],['Statement to HubSpot, proof on-chain','uft fees --days 30\nuft attest\nuft crm-sync --statement\nuft anchor 0xYourFundVault']];
+$('codes').innerHTML=CODES.map(([t,c],i)=>`<div class="copyrow"><h3 style="margin:0">${t}</h3><button class="ghost" data-c="${i}">Copy</button></div><pre><code>${esc(c)}</code></pre>`).join('');
+$('codes').addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;try{await navigator.clipboard.writeText(CODES[b.dataset.c][1]);b.textContent='Copied'}catch{b.textContent='Select and copy'}setTimeout(()=>b.textContent='Copy',1600)});
+const LIN=[['SGM Equity 2-and-20 structure (Blackstone model)','uft/fund.py: units, NAV, fees, HWM','Unit accounting so late money pays today\'s price; fees only above the high-water mark'],
+['Portfolio, BankAccount classes','uft/fund.py positions, cash, borrowing','One ledger for crypto, stocks and cash; redemptions need cash on hand'],
+['logistic_map_with_shipping, r = 2.5–3.8','uft/chaos.py','Runs in reverse: fits r to prices (scale-free) and maps it to an exposure level'],
+['rotate_3d, time-scaled distances','uft/kinematics.py','Portfolios as points on a sphere; rebalancing as a capped great-circle rotation'],
+['Orion Algorithm, nine variables, LIFO','uft/orion.py','Weighted 9/45 to 1/45; Systemic gate; tilts target weights'],
+['RiskTool, Markowitz cell','uft/risk.py','Optimizer now runs (the notebook stopped on a Series.cov error); VaR, drawdown, Sharpe'],
+['liquidity()','uft/risk.py liquidity','Volume over relative spread, in place of volume over (supply − price)'],
+['SwapExchange','uft/amm.py','Constant product with a fee, so a large trade can no longer drain a pool'],
+['InvestmentRegistry, TradeAndInvestmentRegistry','uft/registry.py','Unfinished trade methods filled in'],
+['ccxt futures and spot scripts','uft/connectors/crypto.py','One broker class, sandbox by default, keys from .env'],
+['DecentralizedCustody','contracts/FundVault.sol','Members-only ERC-20 units plus NAV attestations'],
+['DecentralizedTreasury, DAO','contracts/FundTreasury.sol','Real per-proposal quorum voting; compiles on 0.8'],
+['ProofOfStake','contracts/StakingPool.sol','Array of stakers so selection can loop; randomness caveat noted']];
+document.querySelector('#lineageTable tbody').innerHTML=LIN.map(r=>'<tr>'+r.map(c=>`<td>${esc(c)}</td>`).join('')+'</tr>').join('');
+
+setR(3.2);renderOrion();renderFees();drawSeq();
+}
+</script>
+<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
+</body>
+</html>

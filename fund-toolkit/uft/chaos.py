@@ -116,3 +116,35 @@ def bifurcation(r_min: float = 2.5, r_max: float = 4.0, steps: int = 300, keep: 
             x = r * x * (1 - x)
             pts.append((float(r), float(x)))
     return pts
+
+
+# ---------------------------------------------------------------------------
+# Market stress -> r. Fitting r to raw prices reads almost every real market as
+# "stable" (trending and crashing series alike give r between about 1 and 2.6:
+# the fit measures mean reversion, not stress). So for live use the toolkit maps
+# an objective stress reading onto r and reads the regime off the bifurcation
+# diagram: r = 2.5 + 1.5 * stress, stress in [0, 1].
+# ---------------------------------------------------------------------------
+def stress_index(prices: Sequence[float], vol_window: int = 20, lookback: int = 120,
+                 dd_window: int = 60, dd_full: float = 0.30) -> float:
+    """0 = calm, 1 = maximum stress.
+
+    Half is the percentile rank of today's realized volatility among the
+    trailing `lookback` days of rolling volatility (scale-free), half is the
+    drawdown from the `dd_window`-day high, scaled so `dd_full` counts as full.
+    """
+    p = np.asarray(prices, dtype=float)
+    if len(p) < vol_window + 2:
+        return 0.5
+    r = np.diff(np.log(p))
+    vols = np.array([r[max(0, i - vol_window):i].std() for i in range(vol_window, len(r) + 1)])
+    hist = vols[-lookback:]
+    vol_rank = float((hist <= hist[-1]).mean())
+    peak = p[-dd_window:].max()
+    dd = (peak - p[-1]) / peak
+    return float(np.clip(0.5 * vol_rank + 0.5 * min(dd / dd_full, 1.0), 0.0, 1.0))
+
+
+def market_regime(prices: Sequence[float], **kw) -> Regime:
+    """The regime the fund trades on: stress mapped onto the logistic map's r."""
+    return classify(2.5 + 1.5 * stress_index(prices, **kw))

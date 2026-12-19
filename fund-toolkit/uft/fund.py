@@ -17,7 +17,7 @@ from dataclasses import asdict, dataclass, field
 from datetime import datetime, timezone
 from typing import Dict, List, Optional
 
-ASSET_CLASSES = ("crypto", "equity", "cash", "bond", "commodity", "other")
+ASSET_CLASSES = ("crypto", "equity", "defi", "cash", "bond", "commodity", "other")
 INITIAL_UNIT_PRICE = 100.0
 
 

@@ -28,6 +28,43 @@ PROPERTIES = [
 ]
 
 
+class DryRunSession:
+    """Records every HubSpot request instead of sending it: an outbox you can
+    review before connecting a real portal (and what the testnet demo uses)."""
+
+    def __init__(self) -> None:
+        self.headers: Dict[str, str] = {}
+        self.outbox: List[dict] = []
+        self._ids = 0
+
+    def request(self, method: str, url: str, timeout: int = 30, json: dict | None = None, **kw):
+        self.outbox.append({"method": method, "path": url.replace(API, ""), "body": json})
+        if url.endswith("/search"):
+            email = json["filterGroups"][0]["filters"][0]["value"]
+            known = [o for o in self.outbox if o["method"] == "POST" and o["path"] == "/crm/v3/objects/contacts"
+                     and o["body"]["properties"].get("email") == email and "id" in o]
+            data = {"results": [{"id": known[0]["id"]}]} if known else {"results": []}
+        else:
+            self._ids += 1
+            data = {"id": f"dry-{self._ids}"}
+            self.outbox[-1]["id"] = data["id"]
+        return _DryResponse(data)
+
+
+class _DryResponse:
+    status_code = 200
+    content = b"{}"
+
+    def __init__(self, data: dict) -> None:
+        self._data = data
+
+    def json(self) -> dict:
+        return self._data
+
+    def raise_for_status(self) -> None:
+        return None
+
+
 class HubSpotCRM:
     def __init__(self, session: requests.Session | None = None, token: str | None = None):
         self.s = session or requests.Session()

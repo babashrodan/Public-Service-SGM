@@ -9,9 +9,13 @@ fund's single broker: it routes each order by symbol.
   LEND-OSD            -> supply/withdraw OSD in the lending pool    (venue "defi")
   SPY, QQQ, ...       -> brokerage; cash settles on-chain in OSD    (venue "broker")
 
+  bonds, FX tokens    -> the peer-to-peer order book, when an
+                         ExchangeBroker is attached                 (venue "dex")
+
 Fund cash is the fund wallet's OSD balance, so the ledger can be reconciled
 to the chain after every run. The demo uses anvil's unlocked accounts; on a
-real network sign with a key from .env as uft/connectors/chain.py does.
+public network pass `private_keys` to `Chain` and every transaction is signed
+locally with them (keys come from .env and never leave the machine).
 """
 from __future__ import annotations
 
@@ -40,8 +44,9 @@ def sym32(s: str) -> bytes:
     return s.encode().ljust(32, b"\0")
 
 
-def start_anvil(binary: str = "anvil", port: int = 8545, timeout: float = 15.0) -> subprocess.Popen:
-    proc = subprocess.Popen([binary, "--port", str(port), "--silent", "--accounts", "12",
+def start_anvil(binary: str = "anvil", port: int = 8545, timeout: float = 15.0, accounts: int = 30,
+                chain_id: int = 31337) -> subprocess.Popen:
+    proc = subprocess.Popen([binary, "--port", str(port), "--silent", "--accounts", str(accounts), "--chain-id", str(chain_id),
                              "--balance", "100000", "--timestamp", "1782086400"],  # 2026-06-22 UTC
                             stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     from web3 import Web3
@@ -59,12 +64,21 @@ def start_anvil(binary: str = "anvil", port: int = 8545, timeout: float = 15.0) 
 
 
 class Chain:
-    def __init__(self, rpc: str = "http://127.0.0.1:8545"):
+    def __init__(self, rpc: str = "http://127.0.0.1:8545", private_keys: Optional[List[str]] = None):
         from web3 import Web3
         self.w3 = Web3(Web3.HTTPProvider(rpc))
         if not self.w3.is_connected():
             raise RuntimeError(f"no chain at {rpc}")
-        self.accounts: List[str] = self.w3.eth.accounts
+        if private_keys:
+            from eth_account import Account
+            from web3.middleware import SignAndSendRawMiddlewareBuilder
+            accts = [Account.from_key(k) for k in private_keys]
+            self.w3.middleware_onion.inject(SignAndSendRawMiddlewareBuilder.build(accts), layer=0)
+            self.accounts: List[str] = [a.address for a in accts]
+        else:
+            self.accounts = self.w3.eth.accounts
+        self.chain_id = self.w3.eth.chain_id
+        self.poll = 0.002 if "127.0.0.1" in rpc or "localhost" in rpc else 0.5   # receipt polling: instant-mining local node vs public RPC
         self.names: Dict[str, str] = {}     # address -> label
         self.txlog: List[dict] = []
         self.day = 0
@@ -83,7 +97,7 @@ class Chain:
         a = self._artifact(name)
         c = self.w3.eth.contract(abi=a["abi"], bytecode=a["bytecode"])
         h = c.constructor(*args).transact({"from": sender})
-        r = self.w3.eth.wait_for_transaction_receipt(h)
+        r = self.w3.eth.wait_for_transaction_receipt(h, poll_latency=self.poll)
         inst = self.w3.eth.contract(address=r.contractAddress, abi=a["abi"])
         self.label(r.contractAddress, label or name)
         self._log(r, sender, label or name, "deploy", "")
@@ -91,7 +105,7 @@ class Chain:
 
     def tx(self, fn, sender: str, what: str = "", memo: str = "", value: int = 0):
         h = fn.transact({"from": sender, "value": value})
-        r = self.w3.eth.wait_for_transaction_receipt(h)
+        r = self.w3.eth.wait_for_transaction_receipt(h, poll_latency=self.poll)
         if r.status != 1:
             raise RuntimeError(f"transaction failed: {what}")
         self._log(r, sender, self.name(fn.address), what or fn.fn_name, memo)
@@ -142,8 +156,9 @@ class RouterBroker:
     venue = "router"
 
     def __init__(self, chain: Chain, market: DeFiMarket, fund_wallet: str, brokerage_wallet: str,
-                 price_of: Callable[[str], float], max_slippage: float = 0.02):
+                 price_of: Callable[[str], float], max_slippage: float = 0.02, exchange=None):
         self.c, self.m, self.fund, self.brk = chain, market, fund_wallet, brokerage_wallet
+        self.exchange = exchange          # an ExchangeBroker for symbols listed on the order book
         self.price_of = price_of
         self.max_slippage = max_slippage
         for t in [market.osd, *market.tokens.values()]:
@@ -151,8 +166,9 @@ class RouterBroker:
                 chain.tx(t.functions.approve(spender.address, 2 ** 255), fund_wallet, "approve")
         market.osd.functions.approve(fund_wallet, 2 ** 255).transact({"from": brokerage_wallet})
 
-    @staticmethod
-    def venue_for(sym: str) -> str:
+    def venue_for(self, sym: str) -> str:
+        if self.exchange is not None and self.exchange.handles(sym):
+            return "dex"
         if sym in ("WBTC", "WETH"):
             return "amm"
         if sym.startswith("LP-") or sym.startswith("LEND-"):
@@ -169,6 +185,8 @@ class RouterBroker:
         for s, p in self.m.pools.items():
             out[f"LP-{s}"] = unwei(p.functions.sharesOf(self.fund).call())
         out["LEND-OSD"] = unwei(self.m.lending.functions.sharesOf(self.fund).call())
+        if self.exchange is not None:
+            out.update(self.exchange.get_positions())
         return out
 
     def _osd(self) -> int:
@@ -185,8 +203,10 @@ class RouterBroker:
         return token_out.functions.balanceOf(self.fund).call() - before
 
     def place_order(self, o: Order) -> Fill:
-        px = self.price_of(o.symbol)
         v = self.venue_for(o.symbol)
+        if v == "dex":
+            return self.exchange.place_order(o)
+        px = self.price_of(o.symbol)
         osd0 = self._osd()
         if v == "amm":
             if o.side == "buy":

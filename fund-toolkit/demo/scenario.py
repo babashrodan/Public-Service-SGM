@@ -8,7 +8,9 @@ Three phases, with crypto and stocks sharing a common market factor:
 
 Also generates the GAIOS inputs: yields for 24 sovereign bond markets
 (labelled Sovereign A..X, not real countries) and a prime rate. Spreads widen
-during the crash.
+during the crash. The credit spread is kept so the demo can price corporate
+bonds off it, and three FX rates (EUR, GBP, JPY against the USD-pegged OSD)
+come from a separate random stream so adding them changed nothing else.
 """
 from __future__ import annotations
 
@@ -48,6 +50,8 @@ class Scenario:
     prices: Dict[str, List[float]]      # includes warm-up: index WARMUP is day 0
     yields: List[Dict[str, float]]      # day 0..DAYS-1
     prime: List[float]
+    spreads: List[float] = None         # credit spread widening, decimal, day 0..DAYS-1
+    fx: Dict[str, List[float]] = None   # OSD per unit of EURx, GBPx, JPYx, day 0..DAYS-1
 
     def px(self, sym: str, day: int) -> float:
         return self.prices[sym][WARMUP + day]
@@ -82,12 +86,32 @@ def generate(seed: int = 2026) -> Scenario:
         prices[s] = [round(x * k, 4) for x in p]
 
     base = {s: float(rng.uniform(0.025, 0.095)) for s in SOVEREIGNS}
-    yields, prime, spread = [], [], 0.0
+    yields, prime, spreads, spread = [], [], [], 0.0
     for day in range(DAYS):
         spread = max(0.0, spread + phase(day)[5] / 10_000)
         for s in SOVEREIGNS:
             base[s] = float(np.clip(base[s] + rng.normal(0, 0.0004), 0.005, 0.2))
         yields.append({s: round(v + spread * (1 + 2 * (v > 0.06)), 6) for s, v in base.items()})
         prime.append(0.0725 if day < 90 else 0.07)   # one 25bp cut on day 90
+        spreads.append(round(spread, 6))
     dates = [(START + timedelta(days=d)).isoformat() for d in range(DAYS)]
-    return Scenario(dates, prices, yields, prime)
+    return Scenario(dates, prices, yields, prime, spreads, _fx(seed))
+
+
+FX = {  # start (OSD per unit), daily vol, drift by phase (calm, crash, recovery): risk-off lifts JPY, dents EUR/GBP
+    "EURx": (1.085, 0.0040, (0.0001, -0.0006, 0.0003)),
+    "GBPx": (1.270, 0.0045, (0.0000, -0.0008, 0.0004)),
+    "JPYx": (1 / 155.0, 0.0055, (-0.0001, 0.0010, -0.0004)),
+}
+
+
+def _fx(seed: int) -> Dict[str, List[float]]:
+    rng = np.random.default_rng(seed + 7)
+    out = {}
+    for sym, (p0, vol, drifts) in FX.items():
+        p = [p0]
+        for day in range(1, DAYS):
+            d = drifts[0 if day < 70 else 1 if day < 105 else 2]
+            p.append(p[-1] * float(np.exp(d + vol * rng.normal())))
+        out[sym] = [round(x, 8) for x in p]
+    return out

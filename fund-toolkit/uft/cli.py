@@ -83,6 +83,42 @@ def _broker(venue: str, prices: Dict[str, float]):
     return CcxtBroker(venue, sandbox=os.environ.get("UFT_SANDBOX", "1") != "0")
 
 
+def _dex(a, pol: Policy) -> dict:
+    """Exchange commands. Reading is free; sending needs live_trading in policy.json and --approve."""
+    from .connectors.exchange import Bonds, Exchange
+    from .live import connect, load_deployment, network_name
+    chain = connect(a.rpc, allow_mainnet=a.mainnet, confirm_chain_id=a.confirm_chain_id)
+    path = a.deployment or os.path.join("deployments", f"{chain.chain_id}.json")
+    d = load_deployment(path, chain)
+    x = Exchange(chain, d["dex"])
+    me = chain.accounts[0]
+    head = {"network": network_name(chain.chain_id), "chain_id": chain.chain_id, "wallet": me}
+    if a.cmd == "dex-markets":
+        return {**head, "markets": [{**m, "best_bid": x.best(s)[0], "best_ask": x.best(s)[1], "last": x.last_price(s)}
+                                    for s, m in x.markets.items()]}
+    if a.cmd == "dex-book":
+        return {**head, "symbol": a.symbol, **x.book(a.symbol, a.depth)}
+    sending = {"dex-order": f"{a.cmd}", "dex-cancel": a.cmd, "bond-claim": a.cmd}[a.cmd]
+    preview = {**head, "action": sending, **{k: getattr(a, k) for k in ("symbol", "side", "qty", "price", "ioc", "order_id")
+                                             if hasattr(a, k)}}
+    if a.cmd == "dex-order":
+        preview["notional"] = a.qty * a.price
+        if preview["notional"] > pol.max_order_notional:
+            return {**preview, "sent": False, "refused": f"notional {preview['notional']:,.0f} exceeds max_order_notional {pol.max_order_notional:,.0f}"}
+    if pol.kill_switch or not pol.live_trading:
+        return {**preview, "sent": False, "refused": "kill switch is on" if pol.kill_switch else "live_trading is off in policy.json"}
+    if not a.approve:
+        return {**preview, "sent": False, "next": "show this to the manager; rerun with --approve once they say yes"}
+    if a.cmd == "dex-order":
+        x.approve(me, a.symbol)
+        return {**preview, "sent": True, **x.place(me, a.symbol, a.side, a.qty, a.price, ioc=a.ioc)}
+    if a.cmd == "dex-cancel":
+        x.cancel(me, a.order_id)
+        return {**preview, "sent": True, "tx": chain.txlog[-1]["hash"]}
+    settle = chain.w3.eth.contract(address=d["meta"]["contracts"]["Settlement"], abi=chain._artifact("TestToken")["abi"])
+    return {**preview, "sent": True, "claimed": Bonds(chain, d["bonds"], settle).claim(me, a.symbol)}
+
+
 def main(argv: List[str] | None = None) -> None:
     _load_dotenv()
     ap = argparse.ArgumentParser(prog="uft", description="Universal Fund Toolkit")
@@ -119,6 +155,24 @@ def main(argv: List[str] | None = None) -> None:
     sub.add_parser("crm-setup")
     sub.add_parser("bank")
     p = sub.add_parser("policy"); p.add_argument("pairs", nargs="*", help="field=value to change")
+    # peer-to-peer exchange on an EVM network (deployments/<chain>.json from deploy/deploy_exchange.py)
+    for name in ("dex-markets", "dex-book", "dex-order", "dex-cancel", "bond-claim"):
+        p = sub.add_parser(name)
+        p.add_argument("--deployment", default=os.environ.get("EXCHANGE_DEPLOYMENT", ""))
+        p.add_argument("--rpc", default=None)
+        p.add_argument("--mainnet", action="store_true")
+        p.add_argument("--confirm-chain-id", type=int, default=None)
+        if name == "dex-book":
+            p.add_argument("symbol"); p.add_argument("--depth", type=int, default=10)
+        if name == "dex-order":
+            p.add_argument("symbol"); p.add_argument("side", choices=["buy", "sell"])
+            p.add_argument("qty", type=float); p.add_argument("price", type=float)
+            p.add_argument("--ioc", action="store_true", help="fill what you can now, cancel the rest")
+            p.add_argument("--approve", action="store_true", help="send it (only after the manager approved this order)")
+        if name == "dex-cancel":
+            p.add_argument("order_id", type=int); p.add_argument("--approve", action="store_true")
+        if name == "bond-claim":
+            p.add_argument("symbol"); p.add_argument("--approve", action="store_true")
 
     a = ap.parse_args(argv)
     fp, pp = _paths(a.dir)
@@ -135,6 +189,8 @@ def main(argv: List[str] | None = None) -> None:
         return _print(chaos.regime_of(_read_prices(a.csv, a.column), a.window).as_dict())
     if a.cmd == "orion":
         return _print(orion.score(json.loads(a.scores)).as_dict())
+    if a.cmd.startswith("dex-") or a.cmd == "bond-claim":
+        return _print(_dex(a, Policy.load(pp) if os.path.exists(pp) else Policy()))
 
     f, pol = _open(a.dir)
     save = True

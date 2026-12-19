@@ -15,7 +15,8 @@ Two working pieces from the Gaios white paper in the research:
    output (Mo), Bridge 1 (M_inter) and Bridge 2 (M_outer). `FlowLedger` books
    every movement of the fund's money into one of the four, so the operating
    system can show where value enters, leaves, and crosses between rails.
-   Mapping used here: Mi = investor money in; Mo = investor money out;
+   Mapping used here: Mi = money in (investor subscriptions, bond coupons
+   and recoveries); Mo = investor money out;
    M_inter = transfers between the fund's own rails (on-chain wallet and
    brokerage); M_outer = value leaving to outside parties (fees, gas).
 """

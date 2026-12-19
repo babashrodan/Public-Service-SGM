@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@300;500&family=Inter:wght@400;600&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:dark;--bg:#1a0f1f;--bg2:#24152b;--well:#120a16;--line:#3a2742;--ink:#fff;--mute:#c9bcd3;--dusk:#8f7aa8;--rose:#ff8fa3;--s1:#338ced;--s2:#e76624;--s3:#00a888;--bad:#ff6b6b;--good:#3ccf91}
+:root{color-scheme:dark;--bg:#1a0f1f;--bg2:#24152b;--well:#120a16;--line:#3a2742;--ink:#fff;--mute:#c9bcd3;--dusk:#8f7aa8;--rose:#ff8fa3;--s1:#338ced;--s2:#e76624;--s3:#00a888;--s4:#d28e05;--s5:#e24d8b;--bad:#ff6b6b;--good:#3ccf91}
 *{box-sizing:border-box;min-width:0}
 html{scroll-padding-top:72px}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
@@ -80,6 +80,15 @@ iframe{width:100%;height:80vh;border:1px solid var(--line);border-radius:10px;ba
 .copyrow button{min-height:36px;padding:6px 12px;font-size:14px}
 .built li{margin:4px 0}
 @media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}.row{grid-template-columns:6em minmax(0,1fr) 4.6em}}
+.mk{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 14px}
+.mk button{background:transparent;color:var(--mute);border:1px solid var(--line);font-weight:400;min-height:40px;padding:6px 12px;font-size:14px}
+.mk button[aria-pressed=true]{background:var(--rose);color:#1a0f1f;border-color:var(--rose);font-weight:600}
+.ladder{font-size:13px;font-variant-numeric:tabular-nums}
+.ladder .lr{display:grid;grid-template-columns:6.5em 7em minmax(0,1fr);gap:8px;padding:3px 6px;position:relative}
+.ladder .lr i{position:absolute;right:0;top:2px;bottom:2px;border-radius:3px 0 0 3px;opacity:.28}
+.ladder .lr span{position:relative}
+.ladder .mid{color:var(--mute);border-block:1px solid var(--line);margin:4px 0;padding:5px 6px}
+.tag.default{background:var(--bad);color:#1a0f1f}.tag.credit{background:var(--s4);color:#1a0f1f}.tag.coupon{background:var(--s3);color:#1a0f1f}.tag.exchange{background:var(--s5)}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
@@ -94,7 +103,7 @@ iframe{width:100%;height:80vh;border:1px solid var(--line);border-radius:10px;ba
 </div>
 </div>
 <nav aria-label="Dashboard"><div class="scroll" id="tabs">
-<a href="#overview">Overview</a><a href="#portfolio">Portfolio and DeFi</a><a href="#models">Models</a><a href="#trades">Trades and controls</a><a href="#chain">On-chain</a><a href="#investors">Investors and CRM</a><a href="#gaios">GAIOS</a><a href="#lab">Research lab</a><a href="#run">Run it</a>
+<a href="#overview">Overview</a><a href="#portfolio">Portfolio and DeFi</a><a href="#models">Models</a><a href="#trades">Trades and controls</a><a href="#exchange">Exchange</a><a href="#chain">On-chain</a><a href="#investors">Investors and CRM</a><a href="#gaios">GAIOS</a><a href="#lab">Research lab</a><a href="#run">Run it</a>
 </div></nav>
 
 <main>
@@ -108,7 +117,7 @@ iframe{width:100%;height:80vh;border:1px solid var(--line);border-radius:10px;ba
 <div class="legend"><span><i style="background:var(--s1)"></i>Fund NAV per unit</span><span><i style="background:var(--s2)"></i>60% SPY / 40% BTC benchmark</span><span><i class="sq" style="background:var(--line)"></i>Crypto crash phase</span></div>
 <div class="chart"><svg id="perf" style="height:340px" role="img" aria-label="Fund NAV per unit and benchmark by day"></svg><div class="tip"></div></div>
 <h3 style="margin-top:18px">Cash rose as stress rose</h3>
-<div class="legend"><span><i class="sq" style="background:var(--s2)"></i>Crypto</span><span><i class="sq" style="background:var(--s1)"></i>Equity</span><span><i class="sq" style="background:var(--s3)"></i>DeFi</span><span><i class="sq" style="background:var(--dusk)"></i>Cash</span></div>
+<div class="legend"><span><i class="sq" style="background:var(--s2)"></i>Crypto</span><span><i class="sq" style="background:var(--s1)"></i>Equity</span><span><i class="sq" style="background:var(--s5)"></i>FX</span><span><i class="sq" style="background:var(--s4)"></i>Bonds</span><span><i class="sq" style="background:var(--s3)"></i>DeFi</span><span><i class="sq" style="background:var(--dusk)"></i>Cash</span></div>
 <div class="chart"><svg id="alloc" style="height:200px" role="img" aria-label="Allocation by asset class over time"></svg><div class="tip"></div></div>
 </div>
 <div>
@@ -160,7 +169,7 @@ iframe{width:100%;height:80vh;border:1px solid var(--line);border-radius:10px;ba
 <div class="grid3" id="refused"></div>
 <div class="controls">
 <div><label for="fStatus">Status</label><select id="fStatus"><option value="">All</option><option>filled</option><option>blocked</option><option>failed</option></select></div>
-<div><label for="fVenue">Venue</label><select id="fVenue"><option value="">All</option><option value="amm">AMM</option><option value="defi">DeFi</option><option value="broker">Brokerage</option></select></div>
+<div><label for="fVenue">Venue</label><select id="fVenue"><option value="">All</option><option value="amm">AMM</option><option value="defi">DeFi</option><option value="dex">Exchange</option><option value="broker">Brokerage</option></select></div>
 <span class="small" id="tradeCount"></span>
 </div>
 <div class="scroll"><table class="stack" id="tradeTable"></table></div>
@@ -168,6 +177,41 @@ iframe{width:100%;height:80vh;border:1px solid var(--line);border-radius:10px;ba
 <div><h3>Policy in force</h3><div class="scroll"><table class="stack" id="policyTable"></table></div></div>
 <div><h3>Large orders approved by the manager</h3><p class="small">Live orders over 150,000 OSD need a person. In this demo the approvals are scripted.</p><div class="scroll"><table class="stack" id="apprTable"></table></div></div>
 </div>
+</div></section>
+
+<section class="tab band" id="exchange"><div class="wrap">
+<h2 id="exHead">Members trade bonds, FX and loans directly with one another</h2>
+<p class="mute">PeerExchange is a non-custodial order book: members post limit orders, an incoming order fills against the best prices first, and tokens move wallet to wallet only when a trade happens. Every wallet passed KYC with the compliance officer before it could trade. Bonds pay coupons to whoever holds them; loans between members are secured by collateral and can be sold on.</p>
+<div class="kpis" id="exKpis"></div>
+<h3>Markets</h3>
+<div class="mk" id="mkPick" role="group" aria-label="Choose a market"></div>
+<div class="g21">
+<div>
+<div class="legend"><span><i style="background:var(--s1)"></i>Fair value</span><span><i style="background:var(--s3)"></i>Best bid</span><span><i style="background:var(--s2)"></i>Best ask</span><span id="mkNote" class="small"></span></div>
+<div class="chart"><svg id="mkChart" style="height:280px" role="img" aria-label="Fair value, best bid and best ask for the selected market"></svg><div class="tip"></div></div>
+<h3 style="margin-top:14px" id="mkTradesHead">Latest trades</h3>
+<div class="scroll"><table class="stack" id="mkTrades"></table></div>
+</div>
+<div class="card"><h3 id="bookHead">Order book at the close</h3><p class="small">Asks above, bids below; bars show size.</p><div class="ladder" id="ladder"></div></div>
+</div>
+<h3 style="margin-top:30px">Bonds</h3>
+<p class="small">Yields are the GAIOS base rate plus each issuer's credit spread, so the whole bond market moves with the rate GAIOS posts. Prices include accrued interest.</p>
+<div class="scroll"><table class="stack" id="bondTable"></table></div>
+<div class="grid2" style="margin-top:22px">
+<div>
+<h3>Yields follow the GAIOS rate</h3>
+<div class="legend"><span><i style="background:var(--s3)"></i>GAIOS base rate</span><span><i style="background:var(--s1)"></i>Sovereign A 2031</span><span><i style="background:var(--s2)"></i>Atlas 2029</span><span><i style="background:var(--s4)"></i>Meridian 2027 (until it missed a coupon)</span></div>
+<div class="chart"><svg id="yldChart" style="height:240px" role="img" aria-label="Bond yields and the GAIOS base rate"></svg><div class="tip"></div></div>
+</div>
+<div><h3>Bond lifecycle on-chain</h3><ul class="events" id="bondLog" style="max-height:300px"></ul></div>
+</div>
+<h3 style="margin-top:26px">FX</h3>
+<div class="scroll"><table class="stack" id="fxTable"></table></div>
+<h3 style="margin-top:26px" id="loanHead">Loans between members</h3>
+<p class="small">CreditMarket: the borrower locks collateral and posts terms (GAIOS rate plus a spread); a member funds it; the borrower repays to whoever holds the loan. If collateral value falls until debt reaches 85% of it, or the loan is 3 days overdue, the holder takes the collateral.</p>
+<div class="scroll"><table class="stack" id="loanTable"></table></div>
+<h3 style="margin-top:26px">Members</h3>
+<div class="scroll"><table class="stack" id="memberTable"></table></div>
 </div></section>
 
 <section class="tab band" id="chain"><div class="wrap">
@@ -239,10 +283,10 @@ iframe{width:100%;height:80vh;border:1px solid var(--line);border-radius:10px;ba
 
 <section class="tab band" id="run"><div class="wrap">
 <h2>Run the whole system on your machine</h2>
-<p class="mute">Install Foundry for anvil, then from <code>fund-toolkit/</code>. The run starts a local testnet, deploys all nine contracts, plays 180 simulated days and writes the data this dashboard reads.</p>
+<p class="mute">Install Foundry for anvil, then from <code>fund-toolkit/</code>. The run starts a local testnet, deploys every contract (fund, DeFi, GAIOS and the peer-to-peer exchange), plays 180 simulated days and writes the data this dashboard reads.</p>
 <div id="codes"></div>
 <h3 style="margin-top:22px">From demo to your company's fund</h3>
-<p>Swap the simulated pieces one at a time: real price feeds for the scenario, a public testnet RPC for anvil, existing tokens and pools for the test ones, a HubSpot token for the dry-run outbox, Plaid for the simulated bank on-ramp, Alpaca paper for the brokerage wallet. Keep the guardrails and approvals, and have the contracts audited before real money touches them. Pooling outside capital can require registration or an exemption; check with counsel.</p>
+<p>Swap the simulated pieces one at a time: real price feeds for the scenario, a public testnet RPC for anvil (the exchange deploy script and <code>uft dex-*</code> commands already sign with your own key), existing tokens and pools for the test ones, a HubSpot token for the dry-run outbox, Plaid for the simulated bank on-ramp, Alpaca paper for the brokerage wallet. Keep the guardrails and approvals, and have the contracts audited before real money touches them. Pooling outside capital can require registration or an exemption; check with counsel.</p>
 </div></section>
 </main>
 
@@ -260,11 +304,11 @@ const pc=(n,d=1)=>(n*100).toFixed(d)+'%';
 const short=h=>h?esc(h.slice(0,10))+'…'+esc(h.slice(-6)):'';
 const MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
 const dlabel=s=>{const [y,m,d]=s.split('-').map(Number);return MON[m-1]+' '+d};
-const CLS={crypto:'var(--s2)',equity:'var(--s1)',defi:'var(--s3)',cash:'var(--dusk)'};
+const CLS={crypto:'var(--s2)',equity:'var(--s1)',fx:'var(--s5)',bond:'var(--s4)',defi:'var(--s3)',cash:'var(--dusk)'};
 let D=null;
 
 /* ---------- tabs ---------- */
-const TABS=['overview','portfolio','models','trades','chain','investors','gaios','lab','run'];
+const TABS=['overview','portfolio','models','trades','exchange','chain','investors','gaios','lab','run'];
 const show=()=>{const t=TABS.includes(location.hash.slice(1))?location.hash.slice(1):'overview';
  document.querySelectorAll('section.tab').forEach(s=>s.classList.toggle('on',D&&s.id===t));
  document.querySelectorAll('#tabs a').forEach(a=>a.toggleAttribute('aria-current',a.getAttribute('href')==='#'+t)&&a.setAttribute('aria-current','page'));
@@ -273,7 +317,7 @@ addEventListener('hashchange',show);
 
 /* ---------- chart helpers ---------- */
 const charts=[];
-function line(id,opt){charts.push(()=>{const svg=$(id);if(!svg||!svg.closest('section.on'))return;const tip=svg.nextElementSibling;
+function line(id,optIn){charts.push(()=>{const svg=$(id);if(!svg||!svg.closest('section.on'))return;const tip=svg.nextElementSibling;const opt=typeof optIn==='function'?optIn():optIn;
  const w=svg.clientWidth,h=svg.clientHeight,L=opt.left||54,R=12,T=10,B=26;const n=opt.x.length;
  const all=opt.series.flatMap(s=>s.v.filter(v=>v!=null));let lo=opt.min??Math.min(...all),hi=opt.max??Math.max(...all);const pad=(hi-lo)*.06||1;if(opt.min==null)lo-=pad;if(opt.max==null)hi+=pad;
  const X=i=>L+i/(n-1)*(w-L-R),Y=v=>T+(1-(v-lo)/(hi-lo))*(h-T-B);let g='';
@@ -282,6 +326,7 @@ function line(id,opt){charts.push(()=>{const svg=$(id);if(!svg||!svg.closest('se
  for(let i=0;i<=4;i++){const v=lo+(hi-lo)*i/4;g+=`<line x1="${L}" x2="${w-R}" y1="${Y(v)}" y2="${Y(v)}" stroke="${css('--line')}" opacity=".7"/><text x="${L-6}" y="${Y(v)+4}" text-anchor="end">${opt.fmt(v)}</text>`}
  const step=Math.ceil(n/Math.max(2,Math.floor((w-L)/80)));for(let i=0;i<n;i+=step)g+=`<text x="${X(i)}" y="${h-7}" text-anchor="middle">${esc(opt.x[i])}</text>`;
  opt.series.forEach(s=>{let d='';s.v.forEach((v,i)=>{if(v!=null)d+=(d?'L':'M')+X(i).toFixed(1)+' '+Y(v).toFixed(1)});g+=`<path d="${d}" fill="none" stroke="${s.c}" stroke-width="2"/>`});
+ (opt.dots||[]).forEach(d=>{if(d.v>lo&&d.v<hi)g+=`<circle cx="${X(d.i).toFixed(1)}" cy="${Y(d.v).toFixed(1)}" r="4" fill="${d.c}" stroke="${css('--bg')}" stroke-width="2"/>`});
  g+=`<line class="xh" y1="${T}" y2="${h-B}" stroke="${css('--mute')}" stroke-dasharray="3 3" style="display:none"/>`;svg.innerHTML=g;
  svg.onpointermove=e=>{const bx=svg.getBoundingClientRect(),i=Math.round(Math.min(Math.max((e.clientX-bx.left-L)/(w-L-R),0),1)*(n-1));const xh=svg.querySelector('.xh');xh.style.display='';xh.setAttribute('x1',X(i));xh.setAttribute('x2',X(i));
   tip.innerHTML=`<b>${esc(opt.x[i])}</b>`+(opt.extra?esc(opt.extra(i)):'')+opt.series.map(s=>`<br><span style="color:${s.c}">■</span> ${esc(s.n)} ${s.v[i]==null?'–':opt.fmt(s.v[i],true)}`).join('');tip.style.display='block';tip.style.left=Math.min(X(i)+12,w-200)+'px';tip.style.top='8px'};
@@ -313,14 +358,15 @@ function render(){
   .map(([v,l,c])=>`<div class="kpi"><b class="${c}">${esc(v)}</b><span>${esc(l)}</span></div>`).join('');
  $('perfHead').textContent=better?`The fund fell ${pc(Math.abs(m.fund.max_drawdown))} at worst; the benchmark fell ${pc(Math.abs(m.bench.max_drawdown))}`:'Value per unit against the benchmark';
  line('perf',{x,series:[{n:'Fund',c:'var(--s1)',v:dly.map(r=>r.npu)},{n:'Benchmark',c:'var(--s2)',v:dly.map(r=>r.bench)}],fmt:v=>v.toFixed(0),bands:[crash],extra:i=>' · '+dly[i].phase});
- const ck=['crypto','equity','defi','cash'];stack('alloc',ck,ck.map(k=>CLS[k]),dly.map(r=>r.wc),x);
+ const ck=['crypto','equity','fx','bond','defi','cash'];stack('alloc',ck,ck.map(k=>CLS[k]),dly.map(r=>r.wc),x);
  $('events').innerHTML=D.events.map(e=>`<li><span class="d">${esc(dlabel(dly[e.day].date))}</span><span><span class="tag ${esc(e.kind)}">${esc(e.kind)}</span>${esc(e.text)}</span></li>`).join('');
 
  // portfolio
  const ff=D.fund_final,nav=ff.nav,pos=Object.entries(ff.positions).sort((a,b)=>b[1].value-a[1].value);
  const hb=pos.map(([s,p])=>[s,p.value/nav,D.targets[s],CLS[p.class]]).concat([['Cash (OSD)',ff.cash/nav,D.targets.CASH,CLS.cash]]);
  bars('holdBars',hb,Math.max(...hb.map(h=>Math.max(h[1],h[2]||0)))*1.1,v=>pc(v));
- const venue=s=>s.startsWith('LP-')||s.startsWith('LEND-')?'DeFi contract':['WBTC','WETH'].includes(s)?'AMM pool':'Brokerage';
+ const EXM=new Set((D.exchange?.markets||[]).map(m=>m.symbol));
+ const venue=s=>EXM.has(s)?'Exchange (order book)':s.startsWith('LP-')||s.startsWith('LEND-')?'DeFi contract':['WBTC','WETH'].includes(s)?'AMM pool':'Brokerage';
  table('holdTable',['Holding','Venue','Quantity','Price','Value'],pos.map(([s,p])=>[esc(s),venue(s),f2(p.qty),f2(p.price),f0(p.value)]).concat([['Cash','Fund wallet','','',f0(ff.cash)]]),[2,3,4]);
  const pl=D.pools,ln=D.lending;
  $('defiCards').innerHTML=Object.entries(pl).map(([s,p])=>`<div class="card"><h3>AMM ${esc(s)}-OSD pool</h3><p class="small">Constant product, 0.3% fee</p><p>${f0(p.reserve_token)} ${esc(s)} and ${f0(p.reserve_osd)} OSD in the pool.<br>Fund owns <b class="acc">${pc(p.fund_share,2)}</b> of it${p.fund_share>0?', earning a share of every swap fee':''}.</p></div>`).join('')+
@@ -349,6 +395,9 @@ function render(){
  const P=D.policy;table('policyTable',['Rule','Setting'],[['Live trading',P.live_trading?'on (testnet)':'off'],['Largest position',pc(P.max_position_pct,0)+' of NAV'],['Asset class caps',Object.entries(P.max_asset_class_pct).map(([k,v])=>esc(k)+' '+pc(v,0)).join(', ')],['Leverage',P.max_leverage.toFixed(1)+'x (no borrowing)'],['Largest order',f0(P.max_order_notional)+' OSD'],['Cash floor',pc(P.min_cash_pct,0)],['Human approval above',f0(P.approval_above_notional)+' OSD'],['Venues',P.allowed_venues.map(esc).join(', ')]]);
  table('apprTable',['Date','Order','OSD','Approved by'],D.approvals.map(a=>[esc(dlabel(dly[a.day].date)),esc(a.side+' '+a.symbol),f0(a.notional),esc(a.by)]),[2]);
 
+ // exchange
+ if(D.exchange)renderExchange(x,dly);
+
  // chain
  const att=D.attestations,la=att[att.length-1];
  $('chainHead').textContent=`${D.meta.fund} wrote ${att.length} NAV statements to the chain and matched it every week`;
@@ -376,14 +425,57 @@ function render(){
  const ft=D.flow_totals,FL=[['Mi','Monetary input','Investor money in'],['Mo','Monetary output','Investor money out'],['M_inter','Bridge 1 (M_inter)','Between the fund\'s own rails: wallet and brokerage'],['M_outer','Bridge 2 (M_outer)','Out to others: fees']];
  $('flows').innerHTML=FL.map(([k,n,d])=>`<div class="card"><span class="small">${esc(n)}</span><b>${f0(ft[k])}</b><span class="small">${esc(d)} · ${(n=>n+(n===1?' flow':' flows'))(D.flows.filter(f=>f.kind===k).length)}</span></div>`).join('');
  const ys=Object.entries(D.yields_last).sort((a,b)=>b[1]-a[1]);bars('yieldBars',ys.map(([k,v])=>[k.replace('Sovereign ','Sov. '),v,g.raw_average]),ys[0][1]*1.05,v=>pc(v,2),'var(--s1)');
- $('built').innerHTML=['Gaios Algorithmic Proof: yields to one base rate, posted on-chain with a Merkle root of its inputs','Credit priced off the GAIOS rate (lending pool) and used as the fund hurdle','Monetary flows Mi, Mo, M_inter, M_outer booked for every movement','OSD as the stable unit of account across the suite','Fund operations: ledger, guardrails, on-chain units, treasury, CRM'].map(s=>`<li>${esc(s)}</li>`).join('');
+ $('built').innerHTML=['Gaios Algorithmic Proof: yields to one base rate, posted on-chain with a Merkle root of its inputs','Credit priced off the GAIOS rate (lending pool) and used as the fund hurdle','Monetary flows Mi, Mo, M_inter, M_outer booked for every movement','OSD as the stable unit of account across the suite','Fund operations: ledger, guardrails, on-chain units, treasury, CRM','A KYC-gated peer-to-peer exchange where bond yields and member loan rates are priced off the GAIOS rate'].map(s=>`<li>${esc(s)}</li>`).join('');
  $('notBuilt').innerHTML=['Asynchronous Federated Byzantine Agreement consensus (runs on anvil instead)','Zero-knowledge proofs and Proof of Reputable Observations','Icosahedral mesh storage (ZANES) and ASTRAL liquidity routing','Live bond data across 197 markets (24 simulated here)'].map(s=>`<li class="mute">${esc(s)}</li>`).join('');
 
  // run
  const CODES=[['Install','pip install -e ".[dev]" web3\ncurl -L https://foundry.paradigm.xyz | bash && foundryup'],['Compile contracts','cd contracts && npm install && npm run build && cd ..'],['Run 180 days on a local testnet','python demo/run_testnet.py'],['Open this dashboard','python -m http.server -d ../dashboard 8000']];
+ CODES.push(['Deploy the exchange to a public testnet (dry run first)','python deploy/deploy_exchange.py --config deploy/exchange.example.json\npython deploy/deploy_exchange.py --config deploy/exchange.example.json --execute --confirm-chain-id 84532'],['Trade from Claude Code','python -m uft.cli dex-book EURx\npython -m uft.cli dex-order EURx buy 1000 1.08          # preview; add --approve to send']);
  $('codes').innerHTML=CODES.map(([t,c],i)=>`<div class="copyrow"><h3 style="margin:0">${esc(t)}</h3><button class="ghost" data-c="${i}">Copy</button></div><pre><code>${esc(c)}</code></pre>`).join('');
  $('codes').onclick=async e=>{const b=e.target.closest('button');if(!b)return;try{await navigator.clipboard.writeText(CODES[b.dataset.c][1]);b.textContent='Copied'}catch{b.textContent='Select and copy'}setTimeout(()=>b.textContent='Copy',1500)};
  addEventListener('claude:export',e=>e.detail.setRows('#tradeTable',D.trades.map(t=>({Date:dly[t.day].date,Holding:t.symbol,Side:t.side,Venue:t.venue,Quantity:t.qty??'',Price:t.price??'',OSD:t.notional,Status:t.status,Transaction:t.tx||'',Reasons:(t.reasons||[]).join('; ')}))));
+}
+
+function renderExchange(x,dly){
+ const E=D.exchange,lab=d=>esc(dlabel(dly[d].date));
+ const nm=s=>s.replace(/^Member: /,'');
+ const ap=E.pairs,loans=E.loans;
+ $('exHead').textContent=`${f0(E.trades_total)} trades on the book; ${f0(ap.member_to_member)} were members trading directly with each other`;
+ $('exKpis').innerHTML=[[f0(E.trades_total),'Trades'],[f0(E.volume_total),'Volume, OSD'],[f0(ap.member_to_member),'Member-to-member trades'],[f0(ap.with_fund),'Trades with the fund'],
+  [f0(E.fees_total),'Exchange fees, OSD ('+E.taker_fee_bps/100+'% taker)'],[E.markets.length,'Markets: '+E.markets.filter(m=>m.kind==='bond').length+' bonds, '+E.markets.filter(m=>m.kind==='fx').length+' FX'],[loans.length,'Loans between members'],[E.kyc.approved,'Wallets KYC-approved']]
+  .map(([v,l])=>`<div class="kpi"><b>${esc(v)}</b><span>${esc(l)}</span></div>`).join('');
+ let sel=E.markets.find(m=>m.symbol==='ATL-2029')?.symbol||E.markets[0].symbol;
+ const fmtP=s=>s==='JPYx'?(v=>v.toFixed(6)):E.markets.find(m=>m.symbol===s).kind==='fx'?(v=>v.toFixed(4)):(v=>f2(v));
+ const drawMk=()=>{const m=E.markets.find(k=>k.symbol===sel),fp=fmtP(sel);
+  $('mkPick').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.s===sel));
+  $('mkNote').textContent=m.active?'':' · market closed';
+  const tr=E.recent_trades.filter(t=>t.s===sel);
+  $('mkTradesHead').textContent=`Latest trades in ${sel}`;
+  table('mkTrades',['Date','Buyer','Seller','Price','Quantity','OSD'],tr.slice(-12).reverse().map(t=>{const buyer=t.side==='buy'?t.taker:t.maker,seller=t.side==='buy'?t.maker:t.taker;return[lab(t.day),esc(nm(buyer)),esc(nm(seller)),fp(t.px),f0(t.qty),f0(t.q)]}),[3,4,5]);
+  const bk=E.books[sel];$('bookHead').textContent=`${sel} order book at the close`;
+  if(!bk){$('ladder').innerHTML='<p class="small">Market closed: no orders.</p>';return}
+  const mx=Math.max(1,...bk.asks.map(o=>o.qty),...bk.bids.map(o=>o.qty));
+  const rowH=(o,c)=>`<div class="lr"><i style="width:${o.qty/mx*100}%;background:${c}"></i><span>${fp(o.price)}</span><span class="num">${f0(o.qty)}</span><span>${esc(nm(o.owner))}</span></div>`;
+  const ba=bk.asks[0],bb=bk.bids[0];
+  $('ladder').innerHTML=`<div class="lr small"><span>Price</span><span class="num">Size</span><span>Member</span></div>`+bk.asks.slice().reverse().map(o=>rowH(o,'var(--s2)')).join('')+
+   `<div class="mid">${ba&&bb?'Spread '+fp(ba.price-bb.price):'One-sided book'}</div>`+bk.bids.map(o=>rowH(o,'var(--s3)')).join('')};
+ $('mkPick').innerHTML=E.markets.map(m=>`<button data-s="${esc(m.symbol)}" aria-pressed="false">${esc(m.symbol)}</button>`).join('');
+ $('mkPick').onclick=e=>{const b=e.target.closest('button');if(!b)return;sel=b.dataset.s;drawMk();drawAll()};
+ line('mkChart',()=>{const k=sel,fp=fmtP(k),idx=dly.map(r=>r.x[k]);const di={};dly.forEach((r,i)=>di[r.d]=i);
+  const tr=E.recent_trades.filter(t=>t.s===k);
+  return{x,series:[{n:'Fair',c:'var(--s1)',v:idx.map(r=>r&&r[0]>0?r[0]:null)},{n:'Best bid',c:'var(--s3)',v:idx.map(r=>r?r[1]:null)},{n:'Best ask',c:'var(--s2)',v:idx.map(r=>r?r[2]:null)}],fmt:(v,t)=>fp(v),left:k==='JPYx'?70:58}});
+ drawMk();
+ const bm=E.markets.filter(m=>m.kind==='bond');
+ const st=s=>s==='performing'?'<span class="ok">performing</span>':s==='defaulted'?'<span class="no">defaulted</span>':esc(s);
+ table('bondTable',['Bond','Issuer','Rating','Coupon','Matures','Status','Price','Yield','Duration','Coupons paid','Trades','Volume, OSD'],bm.map(m=>[esc(m.name),esc(m.issuer),esc(m.rating),m.coupon?pc(m.coupon,2):'zero',esc(new Date(m.maturity*1000).toISOString().slice(0,10)),st(m.status),m.fair?f2(m.fair):'–',m.ytm!=null?pc(m.ytm,2):'–',m.duration!=null?m.duration.toFixed(1):'–',m.coupons_paid,f0(m.trades),f0(m.volume)]),[6,7,8,9,10,11]);
+ line('yldChart',{x,series:[{n:'GAIOS',c:'var(--s3)',v:dly.map(r=>r.gaios*100)},{n:'Sovereign A 2031',c:'var(--s1)',v:dly.map(r=>r.x['SVA-2031']?.[3]!=null?r.x['SVA-2031'][3]*100:null)},{n:'Atlas 2029',c:'var(--s2)',v:dly.map(r=>r.x['ATL-2029']?.[3]!=null?r.x['ATL-2029'][3]*100:null)},{n:'Meridian 2027',c:'var(--s4)',v:dly.map(r=>r.x['MRD-2027']?.[3]!=null?r.x['MRD-2027'][3]*100:null)}],fmt:(v,t)=>v.toFixed(t?2:0)+'%',left:44,bands:[[dly.findIndex(r=>r.phase==='crypto crash'),dly.findIndex(r=>r.phase==='recovery')]]});
+ $('bondLog').innerHTML=E.bond_log.map(e=>`<li><span class="d">${lab(e.day)}</span><span><span class="tag ${e.what==='default'||e.what==='missed'?'default':e.what==='recovery'?'credit':'coupon'}">${esc(e.symbol)}</span>${esc(e.text)}</span></li>`).join('');
+ const fx=E.markets.filter(m=>m.kind==='fx');
+ table('fxTable',['Pair','Token','Start','Close','Change','Trades','Volume, OSD'],fx.map(m=>{const a=dly[0].x[m.symbol][0],b=dly[dly.length-1].x[m.symbol][0],fp=fmtP(m.symbol);return[esc(m.symbol+' / OSD'),esc(m.name),fp(a),fp(b),`<span class="${b>=a?'pos':'neg'}">${pct(b/a-1,2)}</span>`,f0(m.trades),f0(m.volume)]}),[2,3,4,5,6]);
+ const out={repaid:'<span class="ok">repaid</span>',active:'active',liquidated:'<span class="no">liquidated</span>',defaulted:'<span class="no">defaulted</span>'};
+ $('loanHead').textContent=`${loans.length} loans between members: ${loans.filter(l=>l.status==='repaid').length} repaid, ${loans.filter(l=>['liquidated','defaulted'].includes(l.status)).length} closed on collateral, ${loans.filter(l=>l.status==='active').length} running`;
+ table('loanTable',['Loan','Borrower','Held by','Principal','Rate','Term','Collateral','Status','What happened'],loans.map(l=>[l.id,esc(nm(l.borrower)),esc(nm(l.lender)),f0(l.principal),pc(l.rate,2),l.term_days.toFixed(0)+' days',`${l.coll_amount>=100?f0(l.coll_amount):(+l.coll_amount).toLocaleString(undefined,{maximumSignificantDigits:4})} ${esc(l.coll_sym)}`,out[l.status]||esc(l.status),l.events.map(e=>lab(e.day)+': '+esc(e.text)).join('<br>')]),[0,3,4]);
+ table('memberTable',['Member','Trades','Volume, OSD','Share as maker','Fees paid','OSD balance','Bonds and FX held, OSD'],E.members.filter(m=>m.trades||m.osd!=null).map(m=>[esc(m.member),f0(m.trades),f0(m.volume),m.volume?pc(m.maker_volume/m.volume,0):'–',f0(m.fees),m.osd!=null?f0(m.osd):'–',m.holdings!=null?f0(m.holdings):'–']),[1,2,3,4,5,6]);
 }
 
 /* ---------- load ---------- */

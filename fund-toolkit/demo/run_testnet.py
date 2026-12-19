@@ -18,6 +18,11 @@ What happens:
     through the router (AMM swaps, liquidity, lending, brokerage settled on-chain).
     Monthly fees go to the treasury, statements go to the HubSpot dry-run outbox,
     NAV is attested on-chain weekly and the ledger is reconciled to the chain.
+  * The peer-to-peer exchange (demo/exchange_sim.py): KYC-gated order book for
+    four bonds and three FX tokens, a bond dealer and an FX market maker, four
+    retail members trading with each other, coupons, a default with recovery, a
+    bill maturing, and secured loans between members on the credit market. The
+    fund buys bonds and FX on the same book and collects its coupons.
 
 Approvals that a person would give (large orders, treasury payouts) are scripted
 here and marked as such in the output.
@@ -36,17 +41,21 @@ import numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.dirname(HERE))
 
+from demo.exchange_sim import BILL_MATURITY, MRD_RECOVERY, ExchangeSim  # noqa: E402
 from demo.scenario import DAYS, generate  # noqa: E402
 from uft import chaos, gaios, orion, risk  # noqa: E402
 from uft.connectors.defi import Chain, DeFiMarket, RouterBroker, start_anvil, sym32, unwei, wei  # noqa: E402
+from uft.connectors.exchange import ExchangeBroker  # noqa: E402
 from uft.connectors.hubspot import DryRunSession, HubSpotCRM  # noqa: E402
 from uft.engine import execute, plan  # noqa: E402
 from uft.fund import Fund  # noqa: E402
 from uft.guardrails import Policy  # noqa: E402
 
 FUND_NAME = "Harbor Digital Fund"
-TARGETS = {"WBTC": 0.14, "WETH": 0.10, "SPY": 0.20, "QQQ": 0.10, "LP-WETH": 0.10, "LEND-OSD": 0.18, "CASH": 0.18}
-CLASSES = {"WBTC": "crypto", "WETH": "crypto", "SPY": "equity", "QQQ": "equity", "LP-WETH": "defi", "LEND-OSD": "defi"}
+TARGETS = {"WBTC": 0.12, "WETH": 0.08, "SPY": 0.15, "QQQ": 0.07, "LP-WETH": 0.06, "LEND-OSD": 0.08,
+           "SVA-BILL": 0.06, "SVA-2031": 0.12, "ATL-2029": 0.08, "MRD-2027": 0.03, "EURx": 0.05, "JPYx": 0.03, "CASH": 0.07}
+CLASSES = {"WBTC": "crypto", "WETH": "crypto", "SPY": "equity", "QQQ": "equity", "LP-WETH": "defi", "LEND-OSD": "defi",
+           "SVA-BILL": "bond", "SVA-2031": "bond", "ATL-2029": "bond", "MRD-2027": "bond", "EURx": "fx", "JPYx": "fx"}
 REGIME_SOURCE = {"WBTC": "BTC", "WETH": "ETH", "SPY": "SPY", "QQQ": "QQQ", "LP-WETH": "ETH"}
 ORION_SCORES = {  # illustrative 0-100 scores, Systemic first
     "WBTC": dict(systemic=78, cashflow=60, financial=70, earnings_per_share=50, credit=62, dividend=40, banking=66, inflation=80, currency=72),
@@ -54,6 +63,12 @@ ORION_SCORES = {  # illustrative 0-100 scores, Systemic first
     "SPY": dict(systemic=90, cashflow=84, financial=82, earnings_per_share=80, credit=78, dividend=76, banking=80, inflation=62, currency=85),
     "QQQ": dict(systemic=86, cashflow=86, financial=80, earnings_per_share=84, credit=74, dividend=50, banking=78, inflation=60, currency=85),
     "LP-WETH": dict(systemic=66, cashflow=72, financial=62, earnings_per_share=60, credit=58, dividend=70, banking=60, inflation=66, currency=64),
+    "SVA-BILL": dict(systemic=90, cashflow=82, financial=84, earnings_per_share=70, credit=88, dividend=50, banking=86, inflation=64, currency=80),
+    "SVA-2031": dict(systemic=88, cashflow=80, financial=82, earnings_per_share=70, credit=84, dividend=72, banking=85, inflation=64, currency=80),
+    "ATL-2029": dict(systemic=80, cashflow=76, financial=74, earnings_per_share=72, credit=70, dividend=74, banking=76, inflation=64, currency=82),
+    "MRD-2027": dict(systemic=50, cashflow=35, financial=38, earnings_per_share=40, credit=25, dividend=70, banking=45, inflation=55, currency=70),
+    "EURx": dict(systemic=86, cashflow=70, financial=78, earnings_per_share=60, credit=75, dividend=40, banking=80, inflation=72, currency=78),
+    "JPYx": dict(systemic=84, cashflow=66, financial=76, earnings_per_share=58, credit=72, dividend=30, banking=80, inflation=78, currency=74),
 }
 INVESTORS = [  # day, id, name, email, OSD amount (all sample people)
     (0, "lp1", "Ada Lee", "ada.lee@example.com", 1_000_000),
@@ -92,7 +107,7 @@ def run(rpc: str, out_path: str) -> None:
              lender=A[8], borrower=A[9], compliance=A[10], cfo=A[11])
     labels = dict(admin="Market admin / GP", fund="Fund wallet (manager)", lp1="Investor Ada Lee", lp2="Investor Ben Okafor",
                   lp3="Investor Cora Diaz", brokerage="Brokerage settlement", arb="Arbitrage desk", trader="Market traders",
-                  lender="Other lenders", borrower="Borrower", compliance="Approver: compliance", cfo="Approver: CFO")
+                  lender="Other lenders", borrower="Borrower", compliance="Compliance officer (KYC, approver)", cfo="Approver: CFO")
     for k, v in R.items():
         c.label(v, labels[k])
     tx = c.tx
@@ -142,17 +157,25 @@ def run(rpc: str, out_path: str) -> None:
     tx(lending.functions.depositCollateral(wei(1_500)), R["borrower"], "deposit WETH collateral")
     tx(lending.functions.borrow(wei(1_800_000)), R["borrower"], "borrow OSD")
 
+    daily, trades, approvals, attestations, recon, events, treasury_log = [], [], [], [], [], [], []
+    flows = gaios.FlowLedger()
+    sim = ExchangeSim(c, A, R, osd, toks, oracle, sc, np.random.default_rng(23), events, flows)
+    sim.deploy(R["admin"], R["compliance"])
+    labels.update({k: c.name(R[k]) for k in R if k not in labels})
+
     # --------------------------------------------------------------- fund
     fund = Fund(FUND_NAME, "OSD", 0.02, 0.20)
     fund.targets = dict(TARGETS)
     fund.symbol_classes = dict(CLASSES)
     policy = Policy(live_trading=True, max_position_pct=0.25,
-                    max_asset_class_pct={"crypto": 0.40, "equity": 0.45, "defi": 0.35},
+                    max_asset_class_pct={"crypto": 0.40, "equity": 0.45, "defi": 0.35, "bond": 0.40, "fx": 0.12},
                     max_leverage=1.0, max_order_notional=400_000, min_cash_pct=0.02,
-                    approval_above_notional=150_000, allowed_venues=["amm", "defi", "broker"])
+                    approval_above_notional=150_000, allowed_venues=["amm", "defi", "broker", "dex"])
     eqty = {"SPY", "QQQ"}
 
     def price_of(sym: str) -> float:
+        if sym in sim.symbols:
+            return sim.fair(sym, c.day)
         if sym in ("WBTC", "WETH"):
             return sc.px("BTC" if sym == "WBTC" else "ETH", c.day)
         if sym in eqty:
@@ -163,13 +186,12 @@ def run(rpc: str, out_path: str) -> None:
             return market.lend_price()
         raise KeyError(sym)
 
-    router = RouterBroker(c, market, R["fund"], R["brokerage"], price_of)
+    sim.admit(R["fund"], labels["fund"])
+    router = RouterBroker(c, market, R["fund"], R["brokerage"], price_of,
+                          exchange=ExchangeBroker(sim.x, R["fund"], price_of, max_slippage=0.01))
     crm_session = DryRunSession()
     crm = HubSpotCRM(session=crm_session, token="dry-run")
-    flows = gaios.FlowLedger()
     rng = np.random.default_rng(11)
-
-    daily, trades, approvals, attestations, recon, events, treasury_log = [], [], [], [], [], [], []
     bench_units = None
 
     def arbitrage(sym: str, P: float) -> None:
@@ -199,6 +221,9 @@ def run(rpc: str, out_path: str) -> None:
         for s in ("WBTC", "WETH", "LP-WETH", "LEND-OSD"):
             rows[s] = (fund.positions[s].qty if s in fund.positions else 0.0, pos[s])
         rows["Fund units (vault)"] = (fund.total_units, unwei(vault.functions.totalSupply().call()))
+        for s in sim.symbols:
+            if s in pos and (pos[s] > 0 or s in fund.positions):
+                rows[s] = (fund.positions[s].qty if s in fund.positions else 0.0, pos[s])
         brk = {s: fund.positions[s].qty for s in eqty if s in fund.positions}
         worst = max(abs(l - ch) / max(abs(l), 1.0) for l, ch in rows.values())
         return {"day": day, "rows": {k: [round(l, 6), round(ch, 6)] for k, (l, ch) in rows.items()},
@@ -233,13 +258,19 @@ def run(rpc: str, out_path: str) -> None:
         if day % 7 == 0:
             tx(oracle.functions.postIndex(idx.base_rate_bps, idx.markets, bytes.fromhex(idx.inputs_root[2:])),
                R["admin"], "post GAIOS index", f"{idx.base_rate:.2%} from {idx.markets} markets")
+        sim.step(day, idx.base_rate)
+        if day == MRD_RECOVERY:
+            fund.targets.pop("MRD-2027", None)        # market closed; nothing left to buy
         if day % 30 == 15:  # borrower pays the interest accrued so far
             owed = unwei(lending.functions.debtOf(R["borrower"]).call()) - 1_800_000
             if owed > 0:
                 mint(osd, R["borrower"], owed, "borrower income")
                 tx(lending.functions.repay(wei(owed)), R["borrower"], "repay interest")
 
-        prices = {s: price_of(s) for s in CLASSES}
+        sim.collect(fund, R["fund"], day)
+        if day == BILL_MATURITY:
+            fund.targets.pop("SVA-BILL", None)        # matured and redeemed
+        prices = {s: price_of(s) for s in CLASSES if s in fund.targets or s in fund.positions}
         fund.mark(prices)
         fund.hurdle_rate = idx.base_rate
 
@@ -287,7 +318,8 @@ def run(rpc: str, out_path: str) -> None:
             first = not fund.positions
             step = 1.6 if first else 0.15
             orion_res = {k: orion.score(v) for k, v in ORION_SCORES.items()}
-            pl = plan(fund, prices, policy, venue=router.venue_for, regimes=regimes, orion=orion_res, max_step_rad=step)
+            hold = {"SVA-BILL"} if 105 <= day < BILL_MATURITY else set()   # held to maturity once its book winds down
+            pl = plan(fund, prices, policy, venue=router.venue_for, regimes=regimes, orion=orion_res, max_step_rad=step, hold=hold)
             for po in pl.orders:
                 if po.decision.allowed and po.decision.needs_approval:
                     approvals.append({"day": day, "symbol": po.order.symbol, "side": po.order.side,
@@ -350,6 +382,7 @@ def run(rpc: str, out_path: str) -> None:
             "gaios": round(idx.base_rate, 6), "prime": sc.prime[day],
             "borrow": lp.functions.borrowRateBps().call() / 10_000, "util": round(util, 4),
             "lendPx": round(market.lend_price(), 8), "lpPx": round(prices["LP-WETH"], 6),
+            "x": sim.snapshot(day),
         })
         if day % 30 == 0:
             print(f"day {day:3d}  NAV {fund.nav:>14,.2f}  NAV/unit {fund.nav_per_unit:8.3f}  block {c.block}")
@@ -368,6 +401,8 @@ def run(rpc: str, out_path: str) -> None:
     }
     final_regimes = {s: chaos.market_regime(sc.history(src, DAYS - 1)).as_dict() for s, src in REGIME_SOURCE.items()}
     contracts = {c.name(x.address): x.address for x in [osd, *toks.values(), *pools.values(), oracle, lending, vault, treasury]}
+    ex_out = sim.output(R["fund"], labels, DAYS - 1)
+    contracts.update(ex_out["contracts"])
     gas = sum(t["gas"] for t in c.txlog)
     fund_txs = [t for t in c.txlog if t["from"] == labels["fund"] or t["to"] in ("FundVault", "FundTreasury")]
     out = {
@@ -399,6 +434,7 @@ def run(rpc: str, out_path: str) -> None:
                     "util": lending.functions.utilization().call() / 1e18, "borrow_rate": lending.functions.borrowRateBps().call() / 1e4,
                     "fund_shares": unwei(lending.functions.sharesOf(R["fund"]).call()), "share_price": market.lend_price()},
         "treasury_balance": unwei(osd.functions.balanceOf(treasury.address).call()),
+        "exchange": ex_out,
     }
     os.makedirs(os.path.dirname(out_path), exist_ok=True)
     with open(out_path, "w") as f:

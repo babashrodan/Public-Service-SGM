@@ -48,6 +48,23 @@ check, execute what they approve, and report.
 - For trading, read the regime with `chaos.market_regime` (stress mapped onto
   r); `fit_r` on prices reads almost everything as stable.
 
+## Peer-to-peer exchange (bonds, FX, member credit)
+
+- Contracts: `PeerExchange.sol` (non-custodial order book), `BondToken.sol`,
+  `CreditMarket.sol`, `AccessRegistry.sol` (KYC list). Client:
+  `uft/connectors/exchange.py`; bond math: `uft/instruments.py`.
+- Reading is always fine: `dex-markets`, `dex-book SYMBOL`.
+- Sending (`dex-order`, `dex-cancel`, `bond-claim`) needs `live_trading: true`
+  in policy.json and `--approve`, which you pass only after the manager approved
+  that exact order in this conversation. Use `/fund-trade`.
+- Say which network an RPC is before anything is sent. Mainnets are refused
+  unless the manager asks for `--mainnet --confirm-chain-id N`; the contracts
+  are unaudited, so recommend a public testnet and an audit first.
+- Deploying (`deploy/deploy_exchange.py`) is dry-run unless `--execute
+  --confirm-chain-id N`. Run the dry run, show it, and wait for a yes.
+- Never KYC-approve a wallet (`AccessRegistry.allow`) on your own: that is the
+  compliance officer's decision.
+
 ## Not investment advice
 
 Signals are research tools, not predictions. Pooling other people's money

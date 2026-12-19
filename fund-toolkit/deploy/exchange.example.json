@@ -1,0 +1,17 @@
+{
+  "_comment": "Exchange stack for a public testnet. 'deploy' creates a test token; put a real token address instead to use one. Addresses in 'members' are KYC-approved at tier 1 after deployment.",
+  "settlement": {"deploy": true, "name": "Test dollar", "symbol": "tUSD"},
+  "oracle": "deploy",
+  "taker_fee_bps": 10,
+  "fee_to": "deployer",
+  "members": [],
+  "fx": [
+    {"symbol": "EURx", "name": "Test euro token", "deploy": true, "tick": 0.0001},
+    {"symbol": "GBPx", "name": "Test pound token", "deploy": true, "tick": 0.0001}
+  ],
+  "bonds": [
+    {"symbol": "DEMO-2030", "name": "Demo Issuer 5% 2030", "issuer_name": "Demo Issuer", "coupon": 0.05, "freq": 4,
+     "maturity": "2030-12-31", "first_coupon": "2027-03-31", "face": 100, "rating": "NR",
+     "issuer": "deployer", "trustee": "deployer", "tick": 0.01}
+  ]
+}

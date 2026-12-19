@@ -17,7 +17,7 @@ from dataclasses import asdict, dataclass, field
 from datetime import datetime, timezone
 from typing import Dict, List, Optional
 
-ASSET_CLASSES = ("crypto", "equity", "defi", "cash", "bond", "commodity", "other")
+ASSET_CLASSES = ("crypto", "equity", "defi", "cash", "bond", "fx", "credit", "commodity", "other")
 INITIAL_UNIT_PRICE = 100.0
 
 
@@ -169,6 +169,11 @@ class Fund:
         if abs(pos.qty) < 1e-12:
             del self.positions[symbol]
         self._log("fill", symbol=symbol, qty=qty, price=price, venue=venue, fee=fee)
+
+    def receive_income(self, symbol: str, amount: float, kind: str = "coupon") -> None:
+        """Cash paid to the fund by something it holds (bond coupon, default recovery)."""
+        self.cash += amount
+        self._log("income", symbol=symbol, amount=amount, income_kind=kind)
 
     def mark(self, prices: Dict[str, float]) -> None:
         """Update last prices (mark-to-market)."""

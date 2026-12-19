@@ -24,6 +24,8 @@ DAO and Proof-of-Stake contracts.
 | **Quorum treasury** | `contracts/FundTreasury.sol` | No single key moves on-chain assets; approvers vote on specific proposals. |
 | **GAIOS rate oracle** | `uft/gaios.py`, `contracts/GaiosOracle.sol` | Aggregates bond yields into one base rate that prices DeFi credit and sets the fund hurdle; books every flow as Mi, Mo, M_inter or M_outer. |
 | **On-chain execution router** | `uft/connectors/defi.py` | Routes each order to an AMM swap, liquidity position, lending supply, or brokerage with on-chain cash settlement, then reconciles. |
+| **Peer-to-peer exchange** | `contracts/PeerExchange.sol`, `uft/connectors/exchange.py` | A non-custodial on-chain order book: members trade bonds and FX directly with each other, wallet to wallet, price-time priority, KYC-gated by `AccessRegistry.sol`. |
+| **Tokenized bonds and member credit** | `contracts/BondToken.sol`, `contracts/CreditMarket.sol`, `uft/instruments.py` | Bonds that pay coupons to whoever holds them, with trustee-declared default and recovery; secured loans between members that can be repaid, liquidated or sold to another member. Yields and loan rates are priced off the GAIOS rate. |
 | **Guardrails first** | `uft/guardrails.py` | Paper by default, no leverage by default, 25% position cap, human approval for every live order, kill switch. |
 
 ## Architecture
@@ -50,13 +52,18 @@ DAO and Proof-of-Stake contracts.
 
 ## Run the whole system on a local testnet
 
-The demo starts an anvil chain, deploys nine contracts (OSD, WBTC, WETH,
-two AMM pools, the GAIOS oracle, a lending pool, FundVault, FundTreasury) and
-plays 180 simulated days: a calm advance, a crypto crash and a recovery. The
-fund takes in three investors, rebalances weekly through the AMM, liquidity,
-lending and a brokerage that settles on-chain, pays fees through the 2-of-3
-treasury, attests NAV on-chain weekly, sends statements to a HubSpot dry-run
-outbox and reconciles its ledger to the chain.
+The demo starts an anvil chain and deploys the fund (FundVault, FundTreasury),
+the DeFi venues (OSD, WBTC, WETH, two AMM pools, a lending pool), the GAIOS
+oracle and the peer-to-peer exchange (access registry, order book, credit
+market, four bonds, three FX tokens). Then it plays 180 simulated days: a calm
+advance, a crypto crash and a recovery. The fund takes in three investors,
+rebalances weekly through the AMM, liquidity, lending, the exchange and a
+brokerage that settles on-chain, collects its bond coupons, pays fees through
+the 2-of-3 treasury, attests NAV on-chain weekly, sends statements to a HubSpot
+dry-run outbox and reconciles its ledger to the chain. On the exchange, six
+members trade with each other, a bond dealer and an FX market maker; issuers
+pay coupons; one high-yield issuer defaults and pays a recovery; a bill matures;
+and members lend to each other against collateral.
 
 ```bash
 curl -L https://foundry.paradigm.xyz | bash && foundryup
@@ -75,13 +82,56 @@ python -m http.server -d ../dashboard 8000
 ```
 
 Open http://localhost:8000 for the fund command center (overview, portfolio
-and DeFi, models, trades and guardrails, on-chain, investors and CRM, GAIOS,
-research lab). The run is deterministic: the same seed gives the same chain.
+and DeFi, models, trades and guardrails, exchange, on-chain, investors and
+CRM, GAIOS, research lab). The run is deterministic: the same seed gives the
+same chain. It takes about three minutes.
 
-In the included run (simulated market): the fund returned −1.0% against −8.6%
-for a 60% SPY / 40% BTC benchmark, with a worst drawdown of −21.7% against
+In the included run (simulated market): the fund returned −0.3% against −8.6%
+for a 60% SPY / 40% BTC benchmark, with a worst drawdown of −17.6% against
 −41.3%, and every weekly reconciliation matched. The cost of that caution
-showed in the calm phase, where the fund trailed (107.9 vs 117.5 at day 60).
+showed in the calm phase, where the fund trailed (106.5 vs 117.5 at day 60).
+The exchange saw 627 trades, 418 of them directly between members. The fund
+never held the bond that defaulted, but only because its illustrative Orion
+scores put that issuer under the pass mark: the default itself is scripted.
+
+## Peer-to-peer exchange on a public network
+
+The same contracts deploy to any EVM chain. Keys stay in `.env` and sign
+locally; every step says which network it is on before sending.
+
+```bash
+python deploy/deploy_exchange.py --config deploy/exchange.example.json
+```
+
+That is a dry run: it prints the network, the deployer wallet and what would be
+deployed. To deploy (Base Sepolia shown; use your testnet's chain id):
+
+```bash
+python deploy/deploy_exchange.py --config deploy/exchange.example.json --execute --confirm-chain-id 84532
+```
+
+It writes `deployments/<chain_id>.json`. Then, from Claude Code (`/fund-trade`)
+or the shell:
+
+```bash
+python -m uft.cli dex-book EURx
+```
+
+```bash
+python -m uft.cli dex-order EURx buy 1000 1.08 --approve
+```
+
+Orders are refused unless `policy.json` has `live_trading: true`, the order is
+within `max_order_notional`, and `--approve` is given. Mainnets are refused
+unless you also pass `--mainnet --confirm-chain-id N`. To use real tokens
+instead of test ones (a USD stablecoin as settlement, EURC for euros), put their
+addresses in the config; amounts follow each token's own decimals.
+
+Before real members or real money: the contracts need an independent audit,
+and an exchange where members trade bonds, loans or FX with each other is a
+regulated activity in most places (securities exchange or ATS rules, lending
+and FX rules). `AccessRegistry` is where a KYC provider's decisions go, but the
+legal structure has to come first.
 
 ### Regime calibration
 
@@ -172,7 +222,7 @@ explicit `--approve` on each rebalance a person has reviewed.
 python -m pytest -q
 ```
 
-29 tests; the on-chain integration test runs when `anvil` is on PATH (or `ANVIL` points to it).
+39 tests; the on-chain tests (router, exchange, bonds, credit, deploy script and CLI) run when `anvil` is on PATH (or `ANVIL` points to it).
 
 ## What changed from the research code
 

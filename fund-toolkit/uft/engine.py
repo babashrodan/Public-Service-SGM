@@ -71,7 +71,9 @@ def effective_target(fund: Fund, regimes: Optional[Dict[str, Regime]] = None,
 
 def plan(fund: Fund, prices: Dict[str, float], policy: Policy, venue="paper",
          regimes: Optional[Dict[str, Regime]] = None, orion: Optional[Dict[str, OrionResult]] = None,
-         max_step_rad: float = 0.08, min_notional: float = 10.0) -> Plan:
+         max_step_rad: float = 0.08, min_notional: float = 10.0, hold=()) -> Plan:
+    """`hold`: symbols to leave untouched this run (e.g. a bond held to maturity
+    after its market has closed); no orders are generated for them."""
     fund.mark(prices)
     current = fund.weights() or {"CASH": 1.0}
     target = effective_target(fund, regimes, orion)
@@ -82,7 +84,7 @@ def plan(fund: Fund, prices: Dict[str, float], policy: Policy, venue="paper",
 
     deltas = []
     for sym, w in step.items():
-        if sym == "CASH":
+        if sym == "CASH" or sym in hold:
             continue
         px = prices.get(sym) or (fund.positions[sym].last_price if sym in fund.positions else None)
         if not px:

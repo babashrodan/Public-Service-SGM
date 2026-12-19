@@ -1,0 +1,6 @@
+{
+  "name": "uft-contracts",
+  "private": true,
+  "scripts": { "build": "node compile.js" },
+  "devDependencies": { "solc": "0.8.26" }
+}

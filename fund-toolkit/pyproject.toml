@@ -1,0 +1,22 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "universal-fund-toolkit"
+version = "0.1.0"
+description = "Run a fund across crypto and stocks with Claude Code: NAV units, 2/20 fees, regime-aware rebalancing, HubSpot, Plaid, on-chain proof of fund."
+requires-python = ">=3.10"
+dependencies = ["numpy>=1.24", "requests>=2.31"]
+
+[project.optional-dependencies]
+crypto = ["ccxt>=4.0"]
+chain = ["web3>=6.0"]
+dev = ["pytest>=7"]
+all = ["ccxt>=4.0", "web3>=6.0"]
+
+[project.scripts]
+uft = "uft.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["uft*"]
